@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baskets and Bundles</title>
+<style>
+
+:root{
+  --bg:#F1E8D6; --paper:#FAF4E6; --card:#FFFBF1; --sand:#E7DBC2; --line:#D6C7A9;
+  --ink:#33291E; --muted:#66573F; --brown:#5B4330; --deep:#3B2A1C;
+  --orange:#B8530F; --orange-ink:#9C4509; --orange-btn:#A84A0B; --orange-2:#D9792B; --amber:#E3A94B; --tint:#F5DDBD; --tint-2:#FBEBD3; --rust:#8A3410;
+  --radius:14px; --shadow:0 1px 2px rgba(59,42,28,.08),0 6px 18px rgba(59,42,28,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.7}
+a{color:var(--orange-ink)}
+:focus-visible{outline:3px solid var(--orange-2);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top nav */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(250,244,230,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.topbar nav{max-width:1080px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 16px;scrollbar-width:thin}
+.topbar a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+.topbar a:hover{background:var(--tint-2);color:var(--orange-ink)}
+.topbar a.active{background:var(--orange-btn);color:#fff}
+.progress{height:3px;background:transparent}
+.progress i{display:block;height:100%;width:0;background:var(--orange-2)}
+
+/* hero */
+.hero{background:var(--deep);color:#F3E7D0;padding:72px 20px 64px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(217,121,43,.35),rgba(217,121,43,0) 70%)}
+.hero .wrap{max-width:860px;margin:0 auto;position:relative;z-index:1}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:700}
+.hero h1{font-family:var(--serif);font-size:clamp(32px,5.4vw,54px);line-height:1.12;margin:12px 0 18px;font-weight:700;color:#FFF6E4}
+.hero p{font-size:19px;max-width:700px;color:#E6D6B8;margin:0 0 22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid rgba(243,231,208,.35);border-radius:999px;padding:4px 14px;font-size:14px;color:#F3E7D0}
+
+/* layout */
+main{max-width:860px;margin:0 auto;padding:12px 20px 60px}
+section{padding-top:48px}
+section>h2{font-family:var(--serif);font-size:clamp(26px,3.6vw,34px);line-height:1.2;margin:0 0 6px;color:var(--deep)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--orange-ink)}
+h3{font-family:var(--serif);font-size:22px;margin:34px 0 8px;color:var(--deep)}
+h4{margin:20px 0 6px;font-size:17px;color:var(--brown)}
+p{margin:0 0 14px}
+ul,ol{padding-left:22px;margin:0 0 14px}
+li{margin-bottom:6px}
+code{font-family:var(--mono);font-size:.88em;background:var(--sand);padding:1px 6px;border-radius:5px}
+pre{background:#2F2217;color:#F2E5CC;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;margin:10px 0 14px}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+pre.out{background:var(--sand);color:var(--ink);border-left:4px solid var(--orange-2);border-radius:6px;margin-top:-6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);margin:18px 0}
+.card>h4:first-child,.card>.ct{margin-top:0}
+.ct{font-weight:700;color:var(--deep);font-size:16px;margin-bottom:4px}
+.sub{color:var(--muted);font-size:15px;margin-bottom:12px}
+.viz{border-top:5px solid var(--orange-2)}
+.viz .tag{display:inline-block;background:var(--tint);color:var(--rust);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 10px;border-radius:999px;margin-bottom:8px}
+.callout{background:var(--tint-2);border-left:5px solid var(--orange);border-radius:8px;padding:14px 18px;margin:18px 0}
+.callout b.h{display:block;color:var(--rust);font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.callout.note{background:var(--sand);border-left-color:var(--brown)}
+.callout.note b.h{color:var(--brown)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:720px){.grid2,.grid3{grid-template-columns:1fr}body{font-size:16px}}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.mini b{display:block;color:var(--deep);margin-bottom:2px}
+.mini .big{font-family:var(--serif);font-size:28px;color:var(--orange-ink);line-height:1.1}
+
+/* controls */
+button,.btn{font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:999px;border:1.5px solid var(--orange-btn);background:var(--card);color:var(--orange-ink);padding:6px 16px}
+button:hover{background:var(--tint-2)}
+button[aria-pressed="true"],button.on{background:var(--orange-btn);color:#fff}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+label{font-size:14px;font-weight:600;color:var(--brown)}
+input[type=range]{width:100%;accent-color:var(--orange-btn)}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 18px;margin-bottom:12px}
+.ctrl output{font-family:var(--mono);color:var(--orange-ink);font-weight:700}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}
+.chk input{accent-color:var(--orange-btn);width:18px;height:18px}
+
+/* tables */
+.tw{overflow-x:auto;margin:10px 0 14px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+th{background:var(--sand);color:var(--deep);font-size:14px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.hl td{background:var(--tint-2)}
+
+/* bars */
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bar .track{background:var(--sand);border-radius:6px;height:26px;overflow:hidden}
+.bar .fill{height:100%;border-radius:6px;transition:width .35s}
+.bar .v{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+@media(max-width:560px){.bar{grid-template-columns:1fr;gap:2px}.bar .v{text-align:left}}
+
+/* calendar grid */
+.cal{display:grid;grid-template-columns:42px repeat(12,minmax(0,1fr));gap:3px;font-size:11px;max-width:620px}
+.cal .hd,.cal .yr{color:var(--muted);font-weight:700;text-align:center;line-height:20px}
+.cal .yr{text-align:right;padding-right:4px}
+.cal .c{height:20px;border-radius:4px;background:var(--sand);border:1px solid var(--line);text-align:center;line-height:17px;color:var(--brown);font-size:11px}
+.cal .c.empty{background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,var(--tint) 3px 6px);border-color:var(--orange);color:var(--rust)}
+.cal .c.absent{background:transparent;border:1.5px dashed var(--rust);color:var(--rust);font-weight:700}
+.cal .c.blank{visibility:hidden}
+.cal .cnt{height:46px;display:flex;align-items:flex-end;justify-content:center}
+.cal .cnt i{display:block;width:100%;background:var(--orange);border-radius:3px 3px 0 0;position:relative}
+.cal .cnt i.top{background:var(--rust)}
+.cal .cn{text-align:center;font-weight:700;color:var(--deep);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:10px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:18px;height:14px;border-radius:3px;background:var(--sand);border:1px solid var(--line)}
+.sw.empty{background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,var(--tint) 3px 6px);border-color:var(--orange)}
+.sw.absent{background:transparent;border:1.5px dashed var(--rust)}
+
+svg text{font-family:var(--sans)}
+svg{max-width:100%;height:auto;display:block}
+.mrow{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0}
+.mrow div{border:1px solid var(--line);border-radius:6px;text-align:center;padding:8px 0;font-size:13px;font-weight:700;background:var(--sand);color:var(--brown)}
+.mrow .dip{background:var(--card);border:2px dashed var(--brown)}
+.mrow .peak{background:var(--orange-btn);color:#fff;border-color:var(--rust)}
+
+/* steps */
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.steps button{border-radius:10px}
+.stepbody{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+
+/* quiz */
+.quiz{border-left:6px solid var(--orange)}
+.quiz .q{font-weight:600;margin-bottom:10px}
+.opt{display:block;width:100%;text-align:left;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;margin:6px 0;font-weight:500}
+.opt:hover{border-color:var(--orange-2);background:var(--tint-2)}
+.opt.right{background:var(--orange-btn);color:#fff;border-color:var(--rust)}
+.opt.wrong{border:2px dashed var(--rust);background:var(--paper)}
+.quiz .fb{display:none;margin-top:10px;background:var(--sand);border-radius:8px;padding:10px 14px;font-size:15px}
+.quiz .fb.show{display:block}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0}
+summary{cursor:pointer;padding:12px 18px;font-weight:700;color:var(--deep);list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--orange-ink);font-size:20px;line-height:1}
+details[open] summary::after{content:"–"}
+details .dbody{padding:0 18px 14px}
+details pre{margin-top:0}
+
+footer{background:var(--deep);color:#D9C7A4;text-align:center;padding:28px 20px;font-size:14px}
+
+.chw{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--deep);color:#F3E7D0;font-size:12.5px;line-height:1.45;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:5;display:none}
+.eq{font-family:var(--serif);font-size:19px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;overflow-x:auto;text-align:center}
+.eq small{font-size:14px;color:var(--muted);font-family:var(--sans)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0 4px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.faq{border-left:5px solid var(--amber);background:var(--card);border-radius:8px;padding:12px 16px;margin:16px 0}
+.faq b{color:var(--rust)}
+.cal .c.test{background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,var(--tint) 3px 6px);border-color:var(--orange)}
+.cal .c.tr{background:var(--sand)}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chips2 button{font-size:13px;padding:4px 12px}
+.chips2 button[aria-pressed="true"]{background:var(--orange-btn);color:#fff}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0}
+.kpi div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.kpi b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kpi span{font-family:var(--serif);font-size:24px;color:var(--orange-ink)}
+input[type=number]{font:inherit;width:100%;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+tr.best td{background:var(--tint)}
+select{font:inherit;width:100%;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.hb{display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:10px;align-items:center;margin:5px 0;font-size:14.5px}
+.hb .hv{display:flex;flex-direction:column;gap:3px}.hbar{display:block;min-width:34px;height:20px;border-radius:3px;position:relative}
+.hbar i{position:absolute;left:100%;top:0;line-height:20px;margin-left:6px;font-style:normal;font-size:13px;color:var(--ink,#33291E);white-space:nowrap}
+.hv{padding-right:46px}.hb.nv .hn{font-style:italic}.hb.nv .hbar{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 3px,transparent 3px 6px)}
+.hc{display:block;padding:2px 6px;border-radius:3px;text-align:right}
+@media(max-width:560px){.hb{grid-template-columns:1fr;gap:2px}}
+pre{overflow-x:auto;max-width:100%}
+.fptree ul{list-style:none;margin:2px 0 2px 18px;padding-left:14px;border-left:2px solid #D6C7A9}.fptree>ul{margin-left:4px}.fptree li{margin:3px 0}
+input[type=number]{width:100%;padding:8px;border:1px solid #D6C7A9;border-radius:8px;background:#FFFBF1;font:inherit}
+main code,main .eq,main .sub{overflow-wrap:anywhere}.eq{overflow-x:auto;max-width:100%}
+
+</style>
+</head>
+<body>
+<div class="topbar" role="banner">
+  <nav aria-label="Sections">
+    <a href="#open">Shelf question</a><a href="#problem">Item sets</a><a href="#clean">Cleaning</a><a href="#matrix">Basket matrix</a><a href="#brute">Brute force</a><a href="#apriori">Apriori</a><a href="#fp">FP-Growth</a><a href="#rules">Rules</a><a href="#metrics">Metrics</a><a href="#mlx">mlxtend</a><a href="#filter">Filtering</a><a href="#beyond">Beyond retail</a><a href="#limits">Limits</a><a href="#recap">Recap</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Time Series &amp; Recommender System · Class 8</div>
+    <h1>Baskets and Bundles: Mining What Customers Buy Together</h1>
+    <p>Market Basket Analysis: turn raw till data into baskets, find the item sets that sell together with Apriori and FP-Growth, read association rules with support, confidence, lift, leverage and conviction, filter them into decisions a shop can act on, and see where this approach stops scaling.</p>
+    <div class="chips"><span class="chip">Case: Marigold Lane</span><span class="chip">31,140 till rows · 6,482 bills</span><span class="chip">1 Nov 2025 – 31 Oct 2026</span></div>
+  </div>
+</header>
+
+<main>
+<section id="intro" style="padding-top:36px">
+  <div class="callout note"><b class="h">About the data</b>Marigold Lane is a home and gift retailer. The file <code>marigold_transactions.csv</code> has 31,140 rows and 8 columns. One row is <b>one product line on one bill</b>, so a bill with five products takes five rows. Columns: <code>InvoiceNo</code> (bill number, read as text because some start with a letter), <code>StockCode</code> and <code>Description</code> (product code and name), <code>Quantity</code> (units on the line), <code>InvoiceDate</code>, <code>UnitPrice</code> (price of one unit in pounds), <code>CustomerID</code> (loyalty number, empty for many shoppers) and <code>Country</code>. The data is simulated for teaching. The numbers are not real figures of any company.</div>
+</section>
+
+<section id="open">
+  <div class="kicker">1 · Cold open</div>
+  <h2>Which pair gets the shelf?</h2>
+  <p>Meera heads merchandising at Marigold Lane. The festive season has started. She has three tables for gift bundles and one suggestion that the billing staff can make at the counter. Two proposals are already on her desk. The first analyst says: most people who buy our <b>scented candle tin</b> also take a <b>jute carrier bag</b>, so sell them together. The second says: people who buy the <b>green teacup</b> often buy the <b>pink one</b> too. Meera has one table to give away right now. Who gets it?</p>
+  <p>Check both claims on the till data. For now we only drop the lines with a negative quantity.</p>
+  <div class="card viz"><span class="tag">Visualizer · the two claims</span>
+    <div id="c_chart"></div>
+    <div class="tw" style="margin-top:8px"><table id="c_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">The 69.3% is higher, so many people pick the first pair. A strong answer asks one more question: <b>how often is the second item bought anyway</b>, with or without the first? We cannot judge a pair until we know that. Section 9 settles it.</p>
+  </div>
+  <div class="faq"><b>On these two numbers alone, which pair would you put on the table, and what else would you want to know?</b><br>Hold your answer. You will return to it in Section 9, with a number that compares each rule against chance.</div>
+  <h3>The plan</h3>
+  <div class="grid3">
+    <div class="mini"><b>1</b> Turn raw bills into <b>transactions</b> and a clean <b>basket matrix</b>.</div><div class="mini"><b>2</b> Find frequent item sets with <b>Apriori</b> and <b>FP-Growth</b>.</div><div class="mini"><b>3</b> Turn them into <b>association rules</b> and measure their strength.</div>
+    <div class="mini"><b>4</b> <b>Filter</b> the rules into Meera's decision, and find the limits of the method.</div>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="kicker">2 · The retail problem</div>
+  <h2>Items, transactions and item sets</h2>
+  <p>You are the data scientist at a retail store. The company wants to <b>increase sales</b> and make the purchase journey more satisfying for customers. Your task is to use data to find the <b>products that are often purchased together</b>. With that knowledge a retailer can:</p>
+  <div class="tw"><table><tr><th>Action</th><th>What changes in the shop</th></tr><tr><td><b>Product placement</b></td><td>related products are kept close together</td></tr><tr><td><b>Special deals</b></td><td>a discount on one item when the other is bought</td></tr><tr><td><b>Product bundles</b></td><td>a ready-made combination sold as one pack</td></tr></table></div>
+  <h3>How many products?</h3>
+  <p>A large super store sells daily essentials, food such as milk, butter, jam and bread, beauty products, toys and more. Even so, a physical store holds a few hundred products, or at most a few thousand. An e-commerce site may list lakhs or millions. Let <i>n</i> be the number of distinct products, and let <i>D</i> be the set of all of them:</p>
+  <div class="eq">D = {1, 2, 3, …, <i>n</i>}</div>
+  <h3>What a customer buys</h3>
+  <p>A customer walks to the billing counter with a basket, and the cashier scans it. That one bill is a <b>transaction</b>, written <i>T</i>. If a customer bought items 1, 3, 6 and 8, then T<sub>1</sub> = {1, 3, 6, 8}. Other customers give T<sub>2</sub>, T<sub>3</sub> and so on, up to T<sub>m</sub> for <i>m</i> transactions. Every transaction is a subset of the catalogue:</p>
+  <div class="eq">T<sub>i</sub> ⊆ D</div>
+  <div class="callout note"><b class="h">Note</b>This representation does <b>not</b> store the quantity. Two packets of bread and one packet of bread both appear as "bread is in the basket". A transaction is a bill with everything removed except the list of different products on it: no prices, no quantities, no order of scanning.</div>
+  <h3>Is there a pattern?</h3>
+  <p>Some products are often bought together: bread and milk, pen and notebook, toothbrush and paste. A group of items is called an <b>item set</b>. Look at three small transactions over a catalogue of 16 items.</p>
+  <div class="card viz"><span class="tag">Visualizer · three bills, every pair</span>
+    <div class="ctrl"><div><label for="t_s">Choose a pair size</label><select id="t_s"><option value="2">Pairs</option><option value="3">Triples</option></select></div></div>
+    <div class="tw"><table id="t_tab"></table></div>
+    <div id="t_chart"></div>
+    <p class="sub" style="margin:6px 0 0">T1 = {1, 3, 6, 8}, T2 = {1, 3, 7, 12}, T3 = {1, 7, 3, 16}. Items 1 and 3 appear together in all 3 transactions, so {1, 3} is the strongest item set here. The pairs {1, 7} and {3, 7} appear in 2. Suppose a new customer has item 1 in the basket but not item 3. If a large amount of data says that the two are usually bought together, we can <b>recommend item 3</b>.</p>
+  </div>
+  <p>Three transactions can be read by eye. The real file is bigger:</p>
+  <div class="card viz"><span class="tag">Visualizer · size of the real file</span>
+    <div class="kpi" id="z_kpi"></div>
+    <p class="sub" style="margin:6px 0 0">The file has 6,482 distinct bill numbers and 132 distinct product descriptions. Two columns have gaps: <code>Description</code> has 50 empty rows and <code>CustomerID</code> is empty in thousands of rows. We do not need the customer ID today, because a basket is defined by the bill.</p>
+  </div>
+  <p>Finding patterns in thousands of bills by hand, or by checking one idea at a time, is not practical. A real chain collects far more than this every single day.</p>
+  <div class="callout"><b class="h">The task, stated formally</b><b>Given:</b> <i>D</i>, the set of all items, and <i>T</i>, the set of all transactions, where the number of transactions is much larger than the number of items. <b>Find:</b> the item sets that occur very frequently in <i>T</i>. Analysing transaction data in this way, to recommend products to customers, is called <b>Market Basket Analysis</b>. It is typically used for physical stores, where the catalogue is not too large.</div>
+  <div class="card quiz" data-q="0"></div>
+</section>
+
+<section id="clean">
+  <div class="kicker">3 · Cleaning</div>
+  <h2>Returns, notes and country</h2>
+  <p>A basket must contain things a customer <b>bought in one go</b>. The raw file contains other things too. Start with the numbers: the smallest quantity is −39 and the smallest unit price is −8,240.50. A shop cannot sell a negative number of cups, so some rows are not sales.</p>
+  <div class="faq"><b>Why might a till file hold negative quantities or prices?</b><br>Common answers are returns and cancelled bills. Those are right for part of the data, but do not assume that one reason explains everything. Look.</div>
+  <div class="card viz"><span class="tag">Visualizer · three kinds of rows that are not sales</span>
+    <div class="btnrow" id="k_btns" role="group" aria-label="Kind"><button data-k="0" aria-pressed="true">Returns and cancellations</button><button data-k="1" aria-pressed="false">Stock notes typed into the till</button><button data-k="2" aria-pressed="false">Accounting corrections</button></div>
+    <div id="k_body" aria-live="polite"></div>
+  </div>
+  <p>If the stock notes stayed in, the analysis would treat <code>website fix</code> as a product. Clean in clear steps and <b>count what each step removes</b>.</p>
+  <div class="card viz"><span class="tag">Visualizer · the cleaning audit</span>
+    <div class="btnrow" id="a_btns" role="group" aria-label="Step"></div>
+    <div class="tw"><table id="a_tab"></table></div>
+    <div id="a_chart"></div>
+    <p class="sub" style="margin:6px 0 0">Step 1 removed 322 rows (returns and negative stock notes), and step 4 removed 92 more (positive stock notes, rows without text and the 2 corrections). Steps 2, 3 and 5 removed <b>nothing</b>, because earlier steps had already caught those rows or there were none.</p>
+  </div>
+  <div class="callout"><b class="h">Important</b>A step that removes zero rows is still worth keeping as a safety net, but you should know that it removed zero. Never report a cleaning step as having done something without counting.</div>
+  <div class="faq"><b>We removed the return rows. But the original sale of a returned item is still in the data. Is that correct?</b><br>Yes, for this task it is a reasonable choice. The question is which items customers put in the same basket, and they did put them there. If the goal were revenue after returns, we would have to match each return to its sale.</div>
+  <p>Product names come next. Computers treat two names that differ by one space as two products. Two products were stored under two spellings each, because of trailing spaces. After stripping spaces the count falls from <b>122 to 120 real products</b>. Without this step the sales of one teacup would be split across two columns and its support would look smaller than it is.</p>
+  <p>Finally, the country. Meera's tables are in the United Kingdom stores.</p>
+  <div class="card viz"><span class="tag">Visualizer · why one country</span>
+    <div class="ctrl"><div><label for="y_m">Show</label><select id="y_m"><option value="0">Rows by country</option><option value="1">Share of bills with party paper cups</option></select></div></div>
+    <div id="y_chart"></div>
+    <p class="sub" style="margin:6px 0 0">The United Kingdom holds the large majority of the rows (87.3%), 5,438 bills in all, so we keep it and drop the rest. The second view shows why mixing countries can mislead: party cups appear on a clearly larger share of bills outside the UK. A rule learned from a mixture may not describe the shop where the table will stand.</p>
+  </div>
+  <details><summary>Practice · A cleaning function with an audit trail</summary><div class="dbody">
+    <p>Next month a new file will arrive and the same cleaning has to run again, with proof of what it removed.</p>
+    <ol><li>Prompt an AI assistant: "Write a Python function <code>clean_transactions(df, country)</code> for a pandas DataFrame with columns InvoiceNo (text), Description, Quantity, UnitPrice and Country. Apply these filters in order: Quantity above 0, InvoiceNo present, InvoiceNo not starting with 'C', UnitPrice above 0, Description present, Country equal to the given country. Strip spaces from Description. Return the cleaned DataFrame and a table with rows before, rows removed and rows after for every step."</li>
+    <li><b>Verify, do not trust:</b> run it on <code>df</code> with <code>"United Kingdom"</code>. The first five steps must match the audit table above row for row, and the final frame must have the same number of rows and bills as <code>uk</code>. Check that <code>df</code> itself still has 31,140 rows afterwards.</li>
+    <li><b>Integrate:</b> add the function and its audit table to the notebook. Then run it for <code>"France"</code> and compare.</li></ol>
+    <p style="margin:0"><b>Reflect:</b> if you move the price filter to the first position, which numbers in the audit table change, and does the final data change?</p></div></details>
+</section>
+
+<section id="matrix">
+  <div class="kicker">4 · The basket matrix</div>
+  <h2>The basket matrix and binary encoding</h2>
+  <p>Algorithms need a table. We build one with <b>one row per bill</b>, <b>one column per product</b>, and a value that says whether the product was bought.</p>
+  <div class="eq">M<sub>ij</sub> = 1 if item <i>j</i> is in transaction T<sub>i</sub>, otherwise 0</div>
+  <p>First add up the quantity of each product on each bill (the same product can be scanned on two lines of one bill, which is why we group and sum). The table has 5,438 bills and 120 products. Then encode: a quantity of 1 or more becomes <b>True</b> (bought), and 0 becomes <b>False</b>.</p>
+  <div class="card viz"><span class="tag">Visualizer · from quantities to True/False</span>
+    <div class="btnrow" id="q_btns" role="group" aria-label="View"><button data-k="0" aria-pressed="true">Quantities</button><button data-k="1" aria-pressed="false">Bought or not</button></div>
+    <div class="tw"><table id="q_tab"></table></div>
+    <div class="kpi" id="q_kpi"></div>
+    <p class="sub" style="margin:6px 0 0">Five bills against four products. Only about 4% of the cells are True. A table that is almost entirely zeros is called <b>sparse</b>. The True/False version needs one eighth of the memory, and it is also the format that <code>mlxtend</code> expects.</p>
+  </div>
+  <div class="callout note"><b class="h">Note</b>Older code often writes a small function that returns 1 or 0 and applies it to every cell with <code>applymap</code>. That method is deprecated in newer pandas, and the comparison <code>quantities &gt; 0</code> does the same job in one fast step.</div>
+  <p>Our goal is to find associations between <b>two or more</b> items, so bills with a single product are removed.</p>
+  <div class="card viz"><span class="tag">Visualizer · bills with two or more products</span>
+    <div class="kpi" id="s_kpi"></div>
+    <p class="sub" style="margin:6px 0 0">4,900 of the 5,438 bills, or 90.1%, have more than one product. We work with this <code>basket</code> table for the rest of the class.</p>
+  </div>
+  <div class="faq"><b>Does removing the single-product bills change any numbers?</b><br>Yes. The carrier bag goes from 66.1% of all bills to 71.1% of the bills that remain. Every share we compute from now on means "share of bills with two or more products". This is a common and acceptable choice, provided that you state it. If Meera asks what share of <b>all</b> shoppers buy something, use <code>basket_all</code>.</div>
+</section>
+
+<section id="brute">
+  <div class="kicker">5 · Brute force</div>
+  <h2>Brute force and why it fails</h2>
+  <p>How do we find the frequent item sets in <i>T</i>? Think of <b>key and value pairs</b>: the <b>key</b> is an item set, the <b>value</b> is the number of transactions that contain it. The item sets with high counts are the ones that belong together. The simplest plan is to list <b>every</b> subset of <i>D</i> and count each one. For three items (bread, milk, jam) there are 8 subsets, including the empty set. In general a set with <i>n</i> elements has 2<sup><i>n</i></sup> subsets, because each item has <b>two choices</b>, to be in the subset (1) or not (0):</p>
+  <div class="eq">2 × 2 × ⋯ × 2 (<i>n</i> times) = 2<sup><i>n</i></sup></div>
+  <div class="card viz"><span class="tag">Visualizer · how fast 2ⁿ grows</span>
+    <div class="ctrl"><div><label for="b_n">Products n: <output id="b_no"></output></label><input id="b_n" type="range" min="3" max="120" value="14"></div></div>
+    <div class="kpi" id="b_kpi" aria-live="polite"></div>
+    <div class="tw" style="margin-top:10px"><table id="b_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Each extra product doubles the work. Assume one billion item sets can be checked every second. At 50 products the job already takes days. At 100 products it needs about 4 × 10<sup>13</sup> years, thousands of times the age of the universe. Marigold Lane has 120 products. Brute force is not slow here, it is impossible. The table below shows real runs on the most popular products, with a 2% minimum support (seconds depend on the machine).</p>
+  </div>
+  <p>Every item set must be compared with all <i>m</i> transactions, so the time complexity is</p>
+  <div class="eq">O(2<sup><i>n</i></sup> · <i>m</i>)</div>
+  <p>where <i>m</i> may run into millions. Brute force is like trying every possible key combination on a lock, and adding one more digit every time you add one product. We need a way to throw away whole groups of keys without trying them.</p>
+</section>
+
+<section id="apriori">
+  <div class="kicker">6 · Apriori</div>
+  <h2>Pruning with minimum support</h2>
+  <p>With millions of transactions, we only care about item sets that repeat often enough. So we choose a threshold, the <b>minimum support</b>, written here as a minimum count <i>c</i>. An item set seen at least <i>c</i> times is <b>frequent</b>. Now the key observation. A basket that contains {A, B} certainly contains A. Adding items can never make a set more common:</p>
+  <div class="eq">A ⊆ B ⇒ count(B) ≤ count(A)</div>
+  <p>So if count(A) &lt; <i>c</i>, then <b>every superset of A</b> is also below <i>c</i>, and none of them needs to be counted.</p>
+  <div class="callout"><b class="h">Important</b>We skip the <b>supersets</b> of an infrequent set, the larger sets that contain it. Its subsets may still be frequent.</div>
+  <p>If fewer than three people in this room own a car, then fewer than three people own a red car. I do not need to count red cars. Apriori uses exactly this sentence, thousands of times. The algorithm works level by level:</p>
+  <ol><li>Count all item sets of size 1 and keep the frequent ones.</li><li><b>Join</b> the frequent sets of size <i>k</i> to build candidates of size <i>k</i> + 1.</li><li><b>Prune</b> every candidate that has an infrequent subset of size <i>k</i>.</li><li>Count the surviving candidates and keep the frequent ones. Repeat until nothing is left.</li></ol>
+  <p>Run it by hand on ten small baskets with <i>c</i> = 3.</p>
+  <div class="card viz"><span class="tag">Visualizer · Apriori by hand</span>
+    <div class="ct">The ten baskets</div><div id="ap_toy" class="lg" style="display:block"></div>
+    <div class="btnrow" id="ap_btns" role="group" aria-label="Level"><button data-k="0" aria-pressed="true">Size 1</button><button data-k="1" aria-pressed="false">Size 2</button><button data-k="2" aria-pressed="false">Size 3</button><button data-k="3" aria-pressed="false">Size 4</button></div>
+    <div class="tw"><table id="ap_tab"></table></div>
+    <p id="ap_msg" class="sub" style="margin:6px 0 0" aria-live="polite"></p>
+  </div>
+  <div class="faq"><b>Why could there be no candidate of size 4?</b><br>Only one set of size 3 survived, and building a set of size 4 needs several frequent sets of size 3 to join.</div>
+  <div class="callout note"><b class="h">Note</b>You will often hear that young shoppers buy beer and diapers together between 5 pm and 7 pm. Published accounts trace it to a 1992 analysis of Osco Drug stores. The popular ending, where the store moves the shelves and sales jump, is not supported, and accounts report that the shelves were never moved. Treat it as a teaching story. The lesson that survives is that data can suggest pairs nobody would guess, such as keeping two unrelated sections close, and that such a suggestion still has to be checked.</div>
+  <h3>Apriori on the Marigold Lane baskets</h3>
+  <p><code>mlxtend</code> takes the True/False table and a minimum support as a share of transactions. <code>use_colnames=True</code> returns product names instead of column numbers. We use 2%.</p>
+  <div class="card viz"><span class="tag">Visualizer · frequent item sets at 2%</span>
+    <div class="kpi" id="f_kpi"></div>
+    <div class="ct" style="margin-top:12px">The 12 most frequent item sets (support, share of bills with 2+ products)</div><div id="f_chart"></div>
+    <p class="sub" style="margin:6px 0 0">At a minimum support of 2% (98 bills) we get <b>172 frequent item sets</b>: 86 single products, 78 pairs and 8 triples. The jute carrier bag is on top with a support of 0.711, which means it is on 3,485 of the 4,900 bills. The next item, the wicker plant pot, is on about a fifth of the bills. Pruning already pays at the second level: only the 86 frequent products can form candidate pairs, so Apriori counted 3,655 pairs instead of 7,140.</p>
+  </div>
+  <p>The threshold is our choice. See how much it matters.</p>
+  <div class="card viz"><span class="tag">Visualizer · choosing the minimum support</span>
+    <div class="btnrow" id="th_btns" role="group" aria-label="Minimum support"></div>
+    <div class="kpi" id="th_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">A <b>high</b> threshold keeps only the obvious sellers and misses niche patterns. A <b>low</b> threshold finds more, costs more and lets weaker evidence in. A useful way to choose is to ask how many bills you need before you would act.</p>
+  </div>
+  <p>Apriori was published around 1994 by Agrawal and Srikant. It is simple and often very effective, but its <b>worst case is still O(2<sup><i>n</i></sup> · <i>m</i>)</b>: if the threshold is low and many products are frequent, there is little to prune. It also reads through the transactions again at every level. That is why it is not used directly on very large e-commerce catalogues.</p>
+  <details><summary>Practice · Apriori on a real basket matrix</summary><div class="dbody">
+    <p>Our hand version loops over Python sets. You will ask an AI assistant for a version that works on the True/False table.</p>
+    <ol><li>Prompt an AI assistant: "Write a Python function <code>my_apriori(matrix, min_support)</code> for a pandas DataFrame of True/False values, one row per transaction and one column per item. Use level-wise candidate generation: join frequent sets of size k, prune candidates that have an infrequent subset, then count with <code>matrix[list(items)].all(axis=1).mean()</code>. Return a dictionary from frozenset to support and print the number of candidates counted and pruned at every level. Do not use mlxtend."</li>
+    <li><b>Verify, do not trust:</b> run it on <code>basket</code> with 0.02. It must return exactly the item sets in <code>frequent</code> (compare as Python sets), with 86 of size 1, 78 of size 2 and 8 of size 3, and the same supports. Then remove the pruning step and confirm that the result stays the same while more candidates are counted.</li>
+    <li><b>Integrate:</b> add the function and the level-by-level counts to the notebook.</li></ol>
+    <p style="margin:0"><b>Reflect:</b> pruning never changes the answer. Which property of support guarantees this?</p></div></details>
+  <div class="card quiz" data-q="1"></div>
+</section>
+
+<section id="fp">
+  <div class="kicker">7 · FP-Growth</div>
+  <h2>Mining without candidates</h2>
+  <p><b>Frequent Pattern growth (FP-Growth)</b> is a later refinement of the same task. It avoids generating candidates.</p>
+  <ol><li>Read the data once and count single items. Drop the infrequent ones.</li><li>Read the data a second time. Sort the items of each basket from most to least frequent and insert the basket into a <b>prefix tree</b> (a trie), called the <b>FP-tree</b>. Baskets that start the same way share a path, and each node keeps a count.</li><li>Mine the frequent item sets from the tree, without going back to the transactions.</li></ol>
+  <p>Think of the contacts in your phone: names that start with the same letters can share the same path until they differ. The FP-tree stores baskets in that way, so a thousand similar baskets take little more room than one. Build the tree for the ten toy baskets.</p>
+  <div class="card viz"><span class="tag">Visualizer · the FP-tree of ten baskets</span>
+    <div class="ct">Kept items, most frequent first</div><div id="fp_order" class="lg"></div>
+    <div id="fp_tree" class="fptree" role="tree" aria-label="FP-tree"></div>
+    <p class="sub" style="margin:6px 0 0">Eggs was dropped and the other four items were ordered by frequency. All the baskets that contain bread share one first node, <b>bread (8)</b>, instead of storing the word eight times. Reading a path from the root gives a group of items, and the node count says how many baskets followed that path.</p>
+  </div>
+  <p>Now compare the two library functions on the real data.</p>
+  <div class="card viz"><span class="tag">Visualizer · Apriori against FP-Growth</span>
+    <div class="tw"><table id="fc_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">The two algorithms return <b>exactly the same item sets</b> at all three thresholds. They differ only in how they search. FP-Growth is usually described as the faster method, yet in this run Apriori was about as fast or faster. The <code>mlxtend</code> version of Apriori uses fast array operations, while its FP-Growth runs mostly in plain Python, and our data is small. The advantage of FP-Growth, two passes over the data and no candidate lists, shows up when the data is very large, candidates explode, or the transactions cannot be held in one array. Timings vary between machines, so measure on your own data before choosing.</p>
+  </div>
+  <p>Whichever we use, this is still <b>frequent item set mining</b>. It remains very expensive in the worst case and is practical when the number of distinct items is modest, as in physical stores. Other techniques are needed for the world of e-commerce.</p>
+</section>
+
+<section id="rules">
+  <div class="kicker">8 · Association rules</div>
+  <h2>Antecedent and consequent</h2>
+  <p>Apriori tells us which item sets are frequent. <b>Association rules</b> go one step further and describe relations <b>inside</b> those sets. Take two item sets with nothing in common, X = {1, 2, 3} and Y = {4, 6}. If {1, 2, 3, 4, 6} is a frequent item set, we can propose the rule</p>
+  <div class="eq">X → Y &nbsp;&nbsp; read as "if X, then Y"</div>
+  <p>meaning that people who buy X are likely to buy Y as well. A frequent item set only proposes the rule. <b>How</b> likely is measured in the next section.</p>
+  <div class="tw"><table><tr><th>Part</th><th>Position</th><th>Meaning</th></tr><tr><td><b>Antecedent</b> (if)</td><td>left side</td><td>what is already in the basket</td></tr><tr><td><b>Consequent</b> (then)</td><td>right side</td><td>what tends to come with it</td></tr></table></div>
+  <p>Examples: {beer} → {diapers}, and {milk, bread} → {jam, eggs}. <b>Direction matters.</b> X → Y is not the same as Y → X. Saying that beer buyers often buy diapers does not mean that diaper buyers often buy beer. At a pizza counter both {pizza} → {cola} and {pizza} → {garlic bread} may be true, but if more pizza buyers add a cola, the first rule is the stronger one.</p>
+  <p>Look at every rule that one frequent triple can produce: the three garden teacups.</p>
+  <div class="card viz"><span class="tag">Visualizer · six rules from one triple</span>
+    <div id="tr_chart"></div>
+    <p class="sub" style="margin:6px 0 0">One item set of three products gives 2³ − 2 = 6 rules. All six share the same numerator, <b>138 bills</b> with all three cups, but the denominator is the number of bills with the antecedent, so the percentages differ. From the two-item antecedent Green + Pink, the third cup follows in 75% of bills; from Green alone, the other two follow in 43%.</p>
+  </div>
+  <p>The number of possible rules grows even faster than the number of item sets. With <i>n</i> items there are</p>
+  <div class="eq"><i>R</i> = 3<sup><i>n</i></sup> − 2<sup><i>n</i>+1</sup> + 1</div>
+  <div class="card viz"><span class="tag">Visualizer · how many possible rules?</span>
+    <div class="ctrl"><div><label for="r_n">Items n: <output id="r_no"></output></label><input id="r_n" type="range" min="2" max="20" value="5"></div></div>
+    <div class="kpi" id="r_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">That is 180 rules for just 5 items. This is why we first find frequent item sets and build rules only from those.</p>
+  </div>
+  <div class="callout"><b class="h">Important</b>A rule describes items that share a bill. It says nothing about which was picked up first, and it does not show that one purchase <b>causes</b> the other.</div>
+  <div class="card quiz" data-q="2"></div>
+</section>
+
+<section id="metrics">
+  <div class="kicker">9 · The five metrics</div>
+  <h2>Support, confidence, lift, leverage and conviction</h2>
+  <p>How strongly are two item sets associated? Five metrics answer different parts of that question.</p>
+  <h3>Support: how often does it happen?</h3>
+  <p>The <b>support</b> of an item set X is the share of transactions that contain it. If <i>x</i> transactions contain X out of <i>N</i>:</p>
+  <div class="eq">support(X) = <i>x</i> / <i>N</i></div>
+  <p>It is the probability that a randomly picked transaction contains X. For a rule, support(X → Y) is the support of X ∪ Y, all the items of both sides together.</p>
+  <h3>Confidence: how often is the rule true?</h3>
+  <p>Meera wants to base a business decision on a rule, so we ask how sure we can be. <b>Confidence</b> is the share of the transactions with X that also contain Y:</p>
+  <div class="eq">confidence(X → Y) = support(X ∪ Y) / support(X) = P(Y | X)</div>
+  <p>It reads as "of all the times X occurs, how often do we also see Y". It is used to see which product goes with, or may drive, the sale of another, and it depends on the direction.</p>
+  <h3>Lift: confidence compared with chance</h3>
+  <p>If X and Y are independent, then P(X and Y) = P(X) P(Y). Lift divides what we observe by what independence would predict:</p>
+  <div class="eq">lift(X → Y) = support(X ∪ Y) / ( support(X) · support(Y) ) = confidence(X → Y) / support(Y)</div>
+  <div class="tw"><table><tr><th>Lift</th><th>Meaning</th></tr><tr><td>equal to 1</td><td>X and Y behave as if independent</td></tr><tr><td>below 1</td><td>bought together <b>less</b> than chance (negative association)</td></tr><tr><td>above 1</td><td>bought together <b>more</b> than chance (positive association)</td></tr></table></div>
+  <p>Lift ranges from 0 to infinity, and it is <b>symmetric</b>: lift(X → Y) = lift(Y → X). Confidence tells me how often the second item follows. Lift tells me whether the first item had anything to do with it.</p>
+  <h3>Leverage and conviction</h3>
+  <div class="eq">leverage(X → Y) = support(X ∪ Y) − support(X) · support(Y)</div>
+  <p>Zero means independence. It always lies between −1 and +1 (for supports, in fact between −0.25 and +0.25). It is the <b>extra share</b> of transactions that contain both items, beyond what chance would give. Multiply by <i>N</i> to get extra baskets.</p>
+  <div class="eq">conviction(X → Y) = ( 1 − support(Y) ) / ( 1 − confidence(X → Y) )</div>
+  <p>It is the ratio of how often X would appear <b>without</b> Y if the two were independent, to how often that actually happens, which is when the rule makes a wrong prediction. A value of 1 means independence, a higher value means that the consequent depends more strongly on the antecedent, and a rule that is never wrong has infinite conviction. Unlike lift, it depends on the direction.</p>
+  <div class="card viz"><span class="tag">Visualizer · the metric calculator</span>
+    <div class="ctrl"><div><label for="m_p">Example</label><select id="m_p"></select></div></div>
+    <div class="ctrl"><div><label for="m_N">Transactions N</label><input id="m_N" type="number" min="1" value="100"></div><div><label for="m_x">With X</label><input id="m_x" type="number" min="0" value="14"></div><div><label for="m_y">With Y</label><input id="m_y" type="number" min="0" value="80"></div><div><label for="m_b">With both</label><input id="m_b" type="number" min="0" value="10"></div></div>
+    <div class="kpi" id="m_kpi" aria-live="polite"></div>
+    <p id="m_msg" class="sub" style="margin:6px 0 0" aria-live="polite"></p>
+  </div>
+  <p>Think about three rules: {cornflakes} → {milk}, {yogurt} → {milk} and {toothbrush} → {milk}. The first two sound natural. The third sounds odd, yet its confidence can be high as well, simply because milk is in so many baskets. Put numbers on it with the first example above: 100 transactions, 80 with milk, 14 with a toothbrush, 10 with both. A confidence of 0.714 looks strong. But 80% of <b>all</b> baskets have milk, so toothbrush buyers are a little <b>less</b> likely than the average shopper to buy it. Confidence ignores how popular the consequent already is. A very popular consequent gets a high confidence with almost any antecedent.</p>
+  <p>The second example: a store has 600,000 transactions: 7,500 contain bread, 60,000 contain milk and 6,000 contain both. If bread and milk were unrelated, about 10% of bread buyers would buy milk, the same as everyone else. In fact 80% do. That is <b>8 times</b> the expected share, and this factor is the <b>lift</b>.</p>
+  <h3>Eight real rules</h3>
+  <div class="card viz"><span class="tag">Visualizer · rules on Marigold Lane</span>
+    <div class="ctrl"><div><label for="p_m">Rank rules by</label><select id="p_m"><option value="5">Lift</option><option value="4">Confidence</option><option value="3">Support</option><option value="6">Leverage</option><option value="7">Extra bills</option></select></div></div>
+    <div id="p_chart"></div>
+    <div class="tw" style="margin-top:8px"><table id="p_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Support is a share of the 4,900 bills; confidence, lift, leverage and conviction are computed from it. The ranking changes with the metric: that is the point.</p>
+  </div>
+  <p>The table settles the Cold Open and shows what each metric adds:</p>
+  <ul>
+    <li><b>candle → bag:</b> confidence 0.711, but the bag is on 0.711 of all bills. The lift is <b>1.00</b>, and leverage and conviction say the same: candle buyers take a bag exactly as often as everyone does. The rule is worth nothing.</li>
+    <li><b>green → pink:</b> lower confidence, 0.577, but a lift of <b>12.4</b>. A green cup buyer is 12.4 times as likely to buy the pink cup as a shopper in general. The teacups win the table. They add about <b>169 bills</b> beyond chance.</li>
+    <li><b>blue umbrella → red umbrella:</b> lift <b>0.49</b>. They are <b>substitutes</b>: people usually choose one colour.</li>
+    <li><b>telescope → compass:</b> lift <b>326.7</b>, from only 14 bills; it adds only about <b>14</b> extra bills. A huge lift on a tiny count needs caution. <code>compass → telescope</code> has a conviction of <b>infinity</b>, because on these 14 bills it was never wrong. Infinite conviction from 14 bills is not certainty about the future.</li>
+    <li><b>high support, low confidence:</b> <code>cases → stand</code> is frequent enough (0.029), but the rule is usually false (confidence 0.215). <b>High confidence, low support:</b> the telescope rule holds nearly every time (0.933) but is very rare (0.003). A frequent item set does <b>not</b> guarantee a high confidence.</li>
+    <li><code>pink → green</code> has a conviction of about 4.8 and <code>green → pink</code> about 2.3: wrong predictions are rarer in the first direction, though both come from the same 184 bills.</li>
+  </ul>
+  <div class="tw"><table><tr><th>Metric</th><th>Question it answers</th><th>No relation</th><th>Depends on direction?</th></tr>
+    <tr><td>Support</td><td>How often does this happen?</td><td>no fixed value</td><td>No</td></tr>
+    <tr><td>Confidence</td><td>When X is there, how often is Y there?</td><td>equals support(Y)</td><td>Yes</td></tr>
+    <tr><td>Lift</td><td>How many times more often than chance?</td><td>1</td><td>No</td></tr>
+    <tr><td>Leverage</td><td>How large a share of extra baskets?</td><td>0</td><td>No</td></tr>
+    <tr><td>Conviction</td><td>How much rarer are wrong predictions?</td><td>1</td><td>Yes</td></tr></table></div>
+  <h3>Your turn: score a rule</h3>
+  <p>Give a verdict, act or ignore, with the number that decided it, for two rules.</p>
+  <div class="card viz"><span class="tag">Visualizer · rule cards</span>
+    <div class="btnrow" id="rc_btns" role="group" aria-label="Rule"><button data-k="A" aria-pressed="true">A · party cups → party plates</button><button data-k="B" aria-pressed="false">B · hot water bottle → carrier bag</button></div>
+    <div class="kpi" id="rc_kpi" aria-live="polite"></div>
+    <p id="rc_msg" class="sub" style="margin:6px 0 0"></p>
+  </div>
+  <p>The two confidences are similar while the lifts differ by more than twenty times. The write-up function is simple: compute support of X, Y and both, then confidence, lift, leverage and conviction (conviction is infinite when confidence is 1).</p>
+  <div class="card quiz" data-q="3"></div>
+</section>
+
+<section id="mlx">
+  <div class="kicker">10 · mlxtend and strategy</div>
+  <h2>Rules with mlxtend and business strategies</h2>
+  <p>Computing rules one at a time does not go far. <code>association_rules</code> takes the <b>frequent item sets from Apriori</b> and returns every rule that passes a threshold on one chosen metric. Here we keep rules with a lift of at least 1. <code>num_itemsets</code> is the number of transactions.</p>
+<pre><code>rules = association_rules(frequent, num_itemsets=len(basket), metric="lift", min_threshold=1)
+rules = rules.sort_values(["lift", "confidence"], ascending=False).reset_index(drop=True)</code></pre>
+  <div class="callout note"><b class="h">Note</b>Write <code>rules = association_rules(...)</code>. If you name the result <code>association_rules</code>, you overwrite the function and the next call fails. The library also returns further columns, such as <code>zhangs_metric</code>, a score between −1 and +1 where positive means association.</div>
+  <div class="card viz"><span class="tag">Visualizer · the top of the ranked list</span>
+    <div class="tw"><table id="rl_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">There are 106 rules with a lift of at least 1. The top two are the red and green alarm clocks, one rule in each direction, with the <b>same lift</b> of about 25.9 and <b>different confidences</b> (0.767 and 0.703). The party cups, plates and napkins follow with lifts above 20. Several rules carry the carrier bag as an extra item next to two party products; keep an eye on that, we deal with it in Section 11.</p>
+  </div>
+  <p>Check the library against our own arithmetic, and see how the ranking changes with the metric.</p>
+  <div class="card viz"><span class="tag">Visualizer · library against hand calculation, and two rankings</span>
+    <div class="tw"><table id="ck_tab"></table></div>
+    <div class="btnrow" id="rk_btns" role="group" aria-label="Metric" style="margin-top:12px"><button data-k="lift" aria-pressed="true">Top 4 by lift</button><button data-k="leverage" aria-pressed="false">Top 4 by leverage</button></div>
+    <div class="tw"><table id="rk_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Our hand calculations match the library on all four metrics. The two rankings disagree. <b>Lift</b> puts the alarm clocks and party items first, because those products are rare on their own and appear mostly together. <b>Leverage</b> puts the teacups first, because they add the largest number of baskets beyond chance. Lift favours <b>tight</b> pairs, leverage favours pairs that matter in <b>volume</b>.</p>
+  </div>
+  <h3>Drawing a business conclusion</h3>
+  <p>The rule green → pink has a lift of 12.4. Which direction should the shop use? Neither lift nor a higher support on one side tells us what was bought first. We choose by what the shop will <b>do</b>.</p>
+  <div class="card viz"><span class="tag">Visualizer · which cup triggers the offer?</span>
+    <div class="btnrow" id="dr_btns" role="group" aria-label="Offer"><button data-k="0" aria-pressed="true">Green scanned, suggest pink</button><button data-k="1" aria-pressed="false">Pink scanned, suggest green</button></div>
+    <div class="kpi" id="dr_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">From <b>pink</b> the chance of green is higher (0.807), but only 44 pink cup bills left without a green one. From <b>green</b> the chance of pink is lower (0.577), but 135 bills left without a pink one, a larger group to persuade. High confidence says the suggestion will sound natural. The last number says how many shoppers are still left to win. Neither says how many will <b>accept</b>; only a trial in the shop can.</p>
+  </div>
+  <div class="tw"><table><tr><th>Strategy</th><th>Action for the teacups</th></tr>
+    <tr><td><b>Item placement</b></td><td>keep the cups side by side so that both are easy to pick up</td></tr>
+    <tr><td><b>Product bundling</b></td><td>sell them as a set at a price below the sum of the single prices</td></tr>
+    <tr><td><b>Recommendation and discount</b></td><td>when one cup is scanned, the cashier offers the other at a lower price</td></tr></table></div>
+  <div class="callout"><b class="h">Take-away</b>A rule is a hint about where to look. The decision also needs price, margin, shelf space and a test. If the cups already sell together without any help, a discount may only give money away to people who would have paid full price.</div>
+  <div class="faq"><b>Why might a store place two strongly linked products far apart on purpose?</b><br>Shoppers then walk past other shelves on the way. Whether that raises sales or only annoys people is again something to test.</div>
+</section>
+
+<section id="filter">
+  <div class="kicker">11 · Filtering</div>
+  <h2>Rule filtering in practice</h2>
+  <p>Hundreds of rules cannot go to Meera. In practice we apply <b>support, confidence and lift together</b>, because each one lets a different kind of weak rule through. Start with every rule from item sets at 1% support: <b>688 rules</b>. Each dot below is a rule: its position gives support (log scale) and confidence, and its colour gives the lift.</p>
+  <div class="card viz"><span class="tag">Visualizer · filter the 688 rules</span>
+    <div class="ctrl"><div><label for="fl_s">Minimum support: <output id="fl_so"></output></label><input id="fl_s" type="range" min="0.01" max="0.06" step="0.005" value="0.02"></div><div><label for="fl_c">Minimum confidence: <output id="fl_co"></output></label><input id="fl_c" type="range" min="0" max="1" step="0.05" value="0.5"></div><div><label for="fl_l">Minimum lift: <output id="fl_lo"></output></label><input id="fl_l" type="range" min="1" max="20" step="0.5" value="3"></div></div>
+    <div id="fl_chart"></div>
+    <div class="kpi" id="fl_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">Rules that pass all three thresholds are drawn solid, the others faded. With the class thresholds (2%, 0.5, 3) 42 rules pass. Try switching two of the three tests off, by moving their sliders to the minimum, to see what slips through.</p>
+  </div>
+  <div class="card viz"><span class="tag">Visualizer · each filter alone</span>
+    <div class="tw"><table id="fa_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">The two dashed lines (support 0.02, confidence 0.5) cut the picture into four parts, and only the top right passes both. Colour adds the third test. The dark band at a confidence of roughly 0.6 to 0.8 has a lift close to 1: all 153 of those confident but weak rules put the carrier bag on the right side. The brighter dots are the rules where the items really pull each other, and several of them sit to the left of the support line, on thin evidence.</p>
+  </div>
+  <p>Now apply all three, then remove clutter: keep rules that suggest <b>one</b> product, since a suggestion at the counter names one item; drop a rule if a <b>simpler</b> rule (fewer items on the left, same right side) is almost as confident, within 0.05; keep <b>one rule per item set</b>, the more confident direction.</p>
+  <div class="card viz"><span class="tag">Visualizer · from 688 rules to 14</span>
+    <div id="fu_chart"></div>
+    <div class="tw" style="margin-top:8px"><table id="sh_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">The funnel goes from 688 rules to 42 with all three thresholds, then 36, 23 and finally <b>14</b> readable rules. The carrier bag has disappeared completely: it fails the lift test on its own, and as a passenger in longer rules it adds nothing to the simpler rule.</p>
+  </div>
+  <div class="callout"><b class="h">Important</b>The thresholds 2%, 0.5 and 3 are <b>choices</b>, not laws. Set support from the number of bills you need before acting, confidence from how often a suggestion must be right, and lift from how far above chance it must be. Write the choices down next to the result.</div>
+  <h3>Product families and the three tables</h3>
+  <p>Rules that share products belong to the same family. Join them and measure each family. The <b>weakest confidence</b> is the lowest confidence between any two of its products, in either direction. A high value means that the products pull each other both ways, which is what a bundle needs. The <b>value of missing items</b> adds up the price of the products that part-buyers of a family did not take.</p>
+  <div class="card viz"><span class="tag">Visualizer · families</span>
+    <div class="ctrl"><div><label for="fm_t">Show</label><select id="fm_t"><option value="0">Two-way families (weakest confidence 0.5 or more)</option><option value="1">All seven families</option></select></div></div>
+    <div class="tw"><table id="fm_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Four families pull in <b>both directions</b>: the teacups, the alarm clocks, the kneeling pads and the party set. The cake, linen and lunch bag families have a weak direction somewhere, so a buyer of one product often wants only that one. The value is a ceiling on the extra sales, never a forecast, and for one-way families it is badly inflated, so we compare it only among the two-way families. The top three, the teacups, the alarm clocks and the kneeling pads, are the natural candidates for Meera's three tables.</p>
+  </div>
+  <p>The counter suggestion is a different job. It suits a <b>one-way</b> pattern: scan one product, offer the other. Compare the shortlisted rules whose family is not two-way, and see how many shoppers each could still win.</p>
+  <div class="card viz"><span class="tag">Visualizer · the counter suggestion</span>
+    <div class="tw"><table id="ct_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">The most confident rule is not the most useful one. <code>TIERED CAKE STAND → PACK OF CAKE CASES</code> has a confidence of 0.854, so most buyers take the cases already: only 24 bills are left to win, worth 13.20 pounds. Two lunch bag rules tie at the top, with 91 bills left to win, worth 177.45 pounds. We break the tie with confidence: <code>LUNCH BAG STRIPE → LUNCH BAG POLKA DOT</code> (0.608, lift 11.3) is right more often than <code>LUNCH BAG FOREST → LUNCH BAG STRIPE</code> (0.538), so it is the candidate for the counter. As before, this value is a ceiling and not a forecast.</p>
+  </div>
+  <p>One check remains. A pattern worth acting on should hold in different periods. Split the year in two.</p>
+  <div class="card viz"><span class="tag">Visualizer · stability across the year</span>
+    <div class="tw"><table id="st_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">All 14 rules keep a high lift in both halves of the year; the lowest value in either half is 6.24, still far above our threshold of 3. The exact numbers move, but none of the patterns is a one-season accident. The halves hold 2,477 and 2,423 bills.</p>
+  </div>
+  <details><summary>Practice · How uncertain is a lift?</summary><div class="dbody">
+    <p>A lift is computed from a sample of bills. A different sample would give a different number, and rare pairs move the most.</p>
+    <ol><li>Prompt an AI assistant: "Write a Python function <code>lift_interval(matrix, x, y, n_boot=1000, seed=42)</code> for a pandas DataFrame of True/False values. Resample the rows with replacement n_boot times, compute the lift of x and y each time, skip samples where either item is absent, and return the original lift with the 2.5th and 97.5th percentiles."</li>
+    <li><b>Verify, do not trust:</b> run it for <code>green -> pink</code>, <code>candle -> bag</code> and <code>telescope -> compass</code>. The original lifts must match the <code>pairs</code> table. Check that the rows are sampled with replacement and that both items are measured on the same resampled rows. The candle interval should sit around 1.</li>
+    <li><b>Integrate:</b> add a table of the three intervals to the notebook, with the number of bills beside each.</li></ol>
+    <p style="margin:0"><b>Reflect:</b> compare the width of each interval with its lift. What does this say about trusting the telescope pair?</p></div></details>
+  <div class="card quiz" data-q="4"></div>
+</section>
+
+<section id="beyond">
+  <div class="kicker">12 · Beyond retail</div>
+  <h2>Applications beyond retail</h2>
+  <p>Anything that can be written as "a collection of items" can be mined in the same way.</p>
+  <div class="tw"><table><tr><th>Field</th><th>Transaction</th><th>Items</th><th>What a frequent set may suggest</th></tr>
+    <tr><td><b>Bio-informatics</b></td><td>a protein</td><td>chemical components c<sub>1</sub>, c<sub>3</sub>, …</td><td>components that may be related</td></tr>
+    <tr><td><b>Genetics</b></td><td>a gene sequence of a mammal</td><td>short patterns such as ATTC and AGTC</td><td>patterns that may work together</td></tr>
+    <tr><td><b>Medicine</b></td><td>a prescription</td><td>medicines m<sub>1</sub>, m<sub>2</sub>, m<sub>3</sub></td><td>a combination that doctors often give for one ailment</td></tr>
+    <tr><td><b>Web usage mining</b></td><td>one user session</td><td>web pages visited</td><td>pages that are related in nature</td></tr>
+    <tr><td><b>Finding similar words</b></td><td>a sentence</td><td>words</td><td>words used in the same contexts</td></tr></table></div>
+  <div class="callout"><b class="h">Important</b>In every row the result is a lead to investigate. Medicines that are prescribed together are not shown to cure anything by being counted together; that needs clinical evidence.</div>
+  <p>The word example takes a few lines. <code>TransactionEncoder</code> turns lists of items into the True/False table. Eight short invented sentences go in:</p>
+  <div class="card viz"><span class="tag">Visualizer · words that belong together</span>
+    <div id="w_sent" class="lg" style="display:block"></div>
+    <div class="tw" style="margin-top:10px"><table id="w_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">With these eight sentences (minimum support 0.25, confidence 0.75, one word on each side) the rules link words only within the hospital group or within the school group. No rule joins <code>doctor</code> with <code>student</code>. The same two function calls that found the teacups have found words that belong to the same topic.</p>
+  </div>
+  <div class="callout note"><b class="h">Note</b>Eight sentences are far too few for any real conclusion. The point is only that the method does not care what the items are.</div>
+</section>
+
+<section id="limits">
+  <div class="kicker">13 · Limits</div>
+  <h2>Why this approach stops scaling</h2>
+  <p>Marigold Lane has 120 products. Consider larger businesses. Even the <b>first</b> useful step, counting pairs, and the basket table itself grow quickly.</p>
+  <div class="card viz"><span class="tag">Visualizer · three businesses</span>
+    <div class="btnrow" id="sc_btns" role="group" aria-label="Business"></div>
+    <div class="kpi" id="sc_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">The catalogue sizes are illustrative. For the e-commerce case there are about 500 billion possible pairs, and a dense table would need 100 TB. Sparse storage and distributed computing help with the table, but the number of candidate sets still grows far faster than the catalogue. FP-Growth delays the problem and does not remove it.</p>
+  </div>
+  <div class="faq"><b>In a huge catalogue each product is on a tiny share of bills. Why not simply lower the minimum support?</b><br>Lower support means many more candidates. It also does something worse, which we can test: shuffle each column of the basket table separately. Every product keeps its popularity, but any real link between products is destroyed. A rule found in shuffled data is pure chance.</div>
+  <div class="card viz"><span class="tag">Visualizer · rules found in noise</span>
+    <div class="ctrl"><div><label for="sh_m">Count rules with</label><select id="sh_m"><option value="1">Any lift (all rules)</option><option value="2" selected>Lift 1.5 or more</option><option value="3">Lift 3 or more</option></select></div></div>
+    <div id="sh_chart"></div>
+    <div class="tw" style="margin-top:8px"><table id="sh_tab2"></table></div>
+    <p class="sub" style="margin:6px 0 0">At 2% and 1% support the shuffled data produces <b>no</b> rule with a lift of 1.5 or more, while the real data produces 54 and 144. At 0.5% the shuffled data already gives 26 such rules. At 0.2% it gives <b>1,144 rules with a lift of 1.5 or more, and 16 with a lift of 3 or more</b>, all from data with no real link at all. So at low support, some good-looking rules are noise, and the thresholds we trusted at 2% protect us much less. This is why rare products are so hard for this method. If you test thousands of pairs on a handful of bills each, some of them will look special by luck. The more pairs you try, the more lucky ones you find.</p>
+  </div>
+  <p>Finally, how much of the catalogue can the rules say anything about? At 2% support only <b>19</b> of the 120 products appear in any rule with a lift of 1.5 or more, and even at 0.5% only <b>35</b> do. For every other product this method has <b>nothing to suggest</b>.</p>
+  <div class="tw"><table><tr><th>Limit</th><th>What goes wrong</th></tr>
+    <tr><td><b>Computation</b></td><td>candidate sets explode as products grow or support falls</td></tr>
+    <tr><td><b>Rare products</b></td><td>high support hides them, low support brings in chance rules</td></tr>
+    <tr><td><b>New products</b></td><td>no bills yet, so no rules at all</td></tr>
+    <tr><td><b>No personal view</b></td><td>every shopper with the same basket gets the same suggestion</td></tr>
+    <tr><td><b>No history of the person</b></td><td>one bill at a time; earlier visits are ignored</td></tr></table></div>
+  <p>Market Basket Analysis is a good tool when the catalogue is modest and the action concerns the shop as a whole: shelves, bundles and counter offers. It is not enough to choose among lakhs of products for each individual user.</p>
+</section>
+
+<section id="recap">
+  <div class="kicker">Recap</div>
+  <h2>Key takeaways</h2>
+  <ul>
+    <li>A <b>transaction</b> is the set of different items on one bill; quantities are ignored. The <b>basket matrix</b> holds one True/False row per bill.</li>
+    <li>Clean first: remove returns, till notes and corrections, tidy the product names, choose the population, and <b>count</b> what each step removes.</li>
+    <li>Brute force costs O(2<sup><i>n</i></sup> · <i>m</i>). <b>Apriori</b> prunes every superset of an infrequent set; its worst case is unchanged.</li>
+    <li><b>FP-Growth</b> gives the same item sets using a tree instead of candidates.</li>
+    <li>Market Basket Analysis is therefore two steps: mine <b>frequent item sets</b> with Apriori or FP-Growth, then read them as <b>association rules</b>.</li>
+    <li>A rule X → Y has an <b>antecedent</b> and a <b>consequent</b>. It shows co-purchase, not order or cause.</li>
+    <li><b>Support</b> is how often, <b>confidence</b> is how often the rule is right, <b>lift</b> compares with chance, <b>leverage</b> counts the extra share, <b>conviction</b> measures how rarely it is wrong.</li>
+    <li>High confidence with a lift near 1 usually means only that the consequent is popular.</li>
+    <li>Filter on <b>support, confidence and lift together</b>, remove redundant rules, check stability, then <b>test in the shop</b>.</li>
+    <li>The approach stops scaling with large catalogues and low support, and it gives everyone the same answer.</li>
+  </ul>
+  <h3>Common mistakes</h3>
+  <div class="grid2">
+    <div class="mini">Leaving returns, stock notes or two spellings of one product in the data.</div><div class="mini">Saying that an infrequent set lets us skip its subsets. It is the supersets that we skip.</div>
+    <div class="mini">Ranking rules by confidence alone.</div><div class="mini">Trusting a huge lift that rests on a handful of bills.</div>
+    <div class="mini">Reading X → Y as "X is bought first" or "X causes Y".</div><div class="mini">Lowering the minimum support until the rules look exciting.</div>
+  </div>
+  <div class="callout" style="margin-top:22px"><b class="h">Closing the Marigold Lane story</b>Meera now has her answer. The carrier bag proposal is rejected: its confidence of 0.711 only repeats the bag's popularity, with a lift of 1.00. The three gift tables go to the <b>three garden teacups</b>, the <b>two alarm clocks</b> and the <b>two kneeling pads</b>, which pull each other in both directions and held up across both halves of the year. The one counter suggestion is <b>a polka dot lunch bag when a stripe lunch bag is scanned</b>, a one-way rule with a confidence of 0.608, a lift of 11.3 and a joint-largest value still to win. The carrier bag stays at the till without any offer, the two umbrella colours are shown as a choice instead of a bundle, and the telescope with its compass waits for more evidence. Meera will run the tables in some stores and not in others, and compare the sales, because the data shows what sells together and only the trial can show what the tables add. That closes the Marigold Lane story.<br><br>One thing still bothers Meera: two very different shoppers who pick up the same teacup hear the same suggestion. Recommender systems, which come next, ask what <b>this particular person</b> is likely to want.</div>
+</section>
+</main>
+
+<footer>Time Series &amp; Recommender System: Class 8 (Post-Read)</footer>
+
+<script>
+(function(){
+"use strict";
+const D={"cold":{"candle":[393,567],"tea":[214,367]},"size":[31140,6482,132,2134,50],"desc":{"Quantity":{"count":31140.0,"mean":2.53,"std":2.79,"min":-39.0,"25%":1.0,"50%":2.0,"75%":3.0,"max":39.0},"UnitPrice":{"count":31140.0,"mean":1.79,"std":55.59,"min":-8240.5,"25%":0.95,"50%":1.95,"75%":2.95,"max":18.5}},"cancel":[[30818,60],[0,262]],"neg_price":[["A900001","Adjust bad debt","1","-8240.5"],["A900002","Adjust bad debt","1","-5310.0"]],"zero_text":{"nan":50,"damaged":22,"missing from stock":14,"water damage":13,"stock check":12,"thrown away":11,"wrongly marked":9,"website fix":7,"test entry":6,"found in storeroom":6},"audit":[["1. quantity above 0",31140,322,30818],["2. bill number present",30818,0,30818],["3. not a cancelled bill",30818,0,30818],["4. price above 0",30818,92,30726],["5. description present",30726,0,30726]],"names":[122,120],"untidy":[],"country":{"United Kingdom":26817,"Germany":1187,"France":958,"EIRE":831,"Netherlands":375,"Spain":367,"Belgium":191},"ukshare":[0.8727787541495802,5438],"cups":{"UK":3.4203751379183522,"other countries":8.530183727034121},"mat":{"shape":[5438,120],"true":0.040400882677454945,"mem":[5.22048,0.65256]},"qhead":{"cols":["GREEN GARDEN TEACUP AND SAUCER","JUTE CARRIER BAG","PARTY PAPER CUPS","SCENTED CANDLE TIN"],"rows":[["600002",0,2,0,1],["600003",1,0,0,0],["600004",0,4,0,0],["600006",0,2,0,0],["600007",0,1,0,0]]},"bhead":[["600002",0,1,0,1],["600003",1,0,0,0],["600004",0,1,0,0]],"multi":[5438,4900,0.6609047443913203,0.7112244897959183],"brute":[[5,31,16,0.0011911392211914062],[8,255,25,0.006034374237060547],[11,2047,32,0.04980969429016113],[14,16383,38,0.4593544006347656]],"years":[[14,16384.0,5.19533231861999e-13],[30,1073741824.0,3.4048129883307967e-08],[50,1125899906842624.0,0.035702051840519534],[100,1.2676506002282294e+30,40196936841331.48],[120,1.329227995784916e+36,4.2149543245335994e+19]],"toy":[["bread","butter","milk"],["bread","butter","milk"],["bread","butter","eggs","milk"],["bread","jam"],["bread","butter","jam"],["bread","jam","milk"],["butter","milk"],["bread","milk"],["eggs","jam"],["bread","butter","jam"]],"toy_ap":[{"size":1,"rows":[[["bread"],8,true],[["butter"],6,true],[["eggs"],2,false],[["jam"],5,true],[["milk"],6,true]],"pruned":[]},{"size":2,"rows":[[["bread","butter"],5,true],[["bread","jam"],4,true],[["bread","milk"],5,true],[["butter","jam"],2,false],[["butter","milk"],4,true],[["jam","milk"],1,false]],"pruned":[["bread","butter","jam"],["bread","jam","milk"]]},{"size":3,"rows":[[["bread","butter","milk"],3,true]],"pruned":[]}],"toy_counted":12,"fp_order":[["bread",8],["butter",6],["milk",6],["jam",5]],"fp_tree":[["bread",8,[["butter",5,[["milk",3,[]],["jam",2,[]]]],["jam",1,[]],["milk",2,[["jam",1,[]]]]]],["butter",1,[["milk",1,[]]]],["jam",1,[]]],"freq":{"n":172,"bylen":{"1":86,"2":78,"3":8},"top":[["JUTE CARRIER BAG",0.7112244897959183,3485],["WICKER PLANT POT",0.20673469387755103,1013],["TIN STORAGE JAR",0.1526530612244898,748],["HANGING HEART LIGHT HOLDER",0.14918367346938777,731],["JUTE CARRIER BAG + WICKER PLANT POT",0.14387755102040817,705],["PACK OF CAKE CASES",0.13306122448979593,652],["WOODEN COASTER SET",0.11693877551020408,573],["KNITTED HOT WATER BOTTLE",0.11571428571428571,567],["JUTE CARRIER BAG + TIN STORAGE JAR",0.10612244897959183,520],["HANGING HEART LIGHT HOLDER + JUTE CARRIER BAG",0.10551020408163266,517],["PAINTED NOTEBOOK",0.10061224489795918,493],["SCENTED CANDLE TIN",0.09959183673469388,488]],"head":[["JUTE CARRIER BAG",0.7112244897959183,3485,1],["WICKER PLANT POT",0.20673469387755103,1013,1],["TIN STORAGE JAR",0.1526530612244898,748,1],["HANGING HEART LIGHT HOLDER",0.14918367346938777,731,1],["JUTE CARRIER BAG + WICKER PLANT POT",0.14387755102040817,705,2],["PACK OF CAKE CASES",0.13306122448979593,652,1],["WOODEN COASTER SET",0.11693877551020408,573,1],["KNITTED HOT WATER BOTTLE",0.11571428571428571,567,1]],"pairs":[7140,3655]},"thr":[[0.05,245,37,14,2],[0.03,147,88,36,3],[0.02,98,172,86,3],[0.01,49,364,246,4]],"fpcmp":[[0.02,172,172,true,0.04,0.04],[0.01,364,364,true,0.08,0.11],[0.005,748,748,true,0.11,0.06]],"trio":[["Green","Pink + Rose",138,319,0.43260188087774293],["Pink","Green + Rose",138,228,0.6052631578947368],["Rose","Green + Pink",138,303,0.45544554455445546],["Green + Pink","Rose",138,184,0.75],["Green + Rose","Pink",138,238,0.5798319327731093],["Pink + Rose","Green",138,172,0.8023255813953488]],"pairs":[["candle -> bag",347.0,0.09959183673469388,0.7112244897959183,0.07081632653061225,0.7110655737704918,0.9997765599642496,-1.5826738858804035e-05,-0.1,0.9994499927630629],["green -> pink",184.0,0.06510204081632653,0.04653061224489796,0.037551020408163265,0.5768025078369906,12.39619424737392,0.034521782590587254,169.2,2.253012849584278],["pink -> green",184.0,0.04653061224489796,0.06510204081632653,0.037551020408163265,0.8070175438596491,12.39619424737392,0.034521782590587254,169.2,4.844471243042671],["stand -> cases",140.0,0.03346938775510204,0.13306122448979593,0.02857142857142857,0.8536585365853658,6.41553194673051,0.02411795085381091,118.2,5.92408163265306],["cases -> stand",140.0,0.13306122448979593,0.03346938775510204,0.02857142857142857,0.21472392638036808,6.41553194673051,0.02411795085381091,118.2,1.2308163265306122],["blue umb. -> red umb.",17.0,0.08224489795918367,0.08612244897959184,0.0034693877551020408,0.04218362282878412,0.4898098385332753,-0.0036137442732194925,-17.7,0.9541260442000634],["telescope -> compass",14.0,0.003061224489795918,0.002857142857142857,0.002857142857142857,0.9333333333333333,326.6666666666667,0.002848396501457726,14.0,14.957142857142859],["compass -> telescope",14.0,0.002857142857142857,0.003061224489795918,0.002857142857142857,1.0,326.6666666666667,0.002848396501457726,14.0,null]],"cards":{"A":{"bills":147,"support":0.03,"confidence":0.7945945945945946,"lift":22.505858459615684,"leverage":0.028667013744273218,"conviction":4.696535982814178},"B":{"bills":406,"support":0.08285714285714285,"confidence":0.7160493827160493,"lift":1.0067839240483907,"leverage":0.0005583090379008698,"conviction":1.016992014196983}},"rules_n":106,"rules_head":[["RETRO ALARM CLOCK GREEN","RETRO ALARM CLOCK RED",0.020816326530612245,0.7669172932330827,25.916515426497277,0.020013119533527697,4.163364055299538],["RETRO ALARM CLOCK RED","RETRO ALARM CLOCK GREEN",0.020816326530612245,0.7034482758620689,25.916515426497277,0.020013119533527697,3.2805647840531558],["JUTE CARRIER BAG + PARTY PAPER PLATES","PARTY PAPER CUPS",0.020612244897959184,0.8632478632478634,22.864402864402866,0.019710745522698876,7.036415816326539],["PARTY PAPER CUPS","JUTE CARRIER BAG + PARTY PAPER PLATES",0.020612244897959184,0.5459459459459459,22.864402864402866,0.019710745522698876,2.149793488824101],["JUTE CARRIER BAG + PARTY PAPER CUPS","PARTY PAPER PLATES",0.020612244897959184,0.8015873015873016,22.703917790622995,0.019704373177842568,4.862057142857144],["PARTY PAPER PLATES","JUTE CARRIER BAG + PARTY PAPER CUPS",0.020612244897959184,0.5838150289017341,22.70391779062299,0.019704373177842568,2.3409920634920636],["PARTY PAPER PLATES","PARTY PAPER CUPS",0.03,0.8497109826589595,22.505858459615684,0.028667013744273218,6.402629513343798],["PARTY PAPER CUPS","PARTY PAPER PLATES",0.03,0.7945945945945946,22.505858459615684,0.028667013744273218,4.696535982814178]],"check":[["confidence",0.8070175438596491,0.8070175438596491],["lift",12.39619424737392,12.39619424737392],["leverage",0.034521782590587254,0.034521782590587254],["conviction",4.844471243042671,4.844471243042671]],"simple":{"lift":[["RETRO ALARM CLOCK GREEN -> RETRO ALARM CLOCK RED",25.916515426497277,0.020013119533527697],["RETRO ALARM CLOCK RED -> RETRO ALARM CLOCK GREEN",25.916515426497277,0.020013119533527697],["PARTY PAPER PLATES -> PARTY PAPER CUPS",22.505858459615684,0.028667013744273218],["PARTY PAPER CUPS -> PARTY PAPER PLATES",22.505858459615684,0.028667013744273218]],"leverage":[["ROSE GARDEN TEACUP AND SAUCER -> GREEN GARDEN TEACUP AND SAUCER",12.06534446548103,0.0445457309454394],["GREEN GARDEN TEACUP AND SAUCER -> ROSE GARDEN TEACUP AND SAUCER",12.065344465481031,0.0445457309454394],["PINK GARDEN TEACUP AND SAUCER -> GREEN GARDEN TEACUP AND SAUCER",12.39619424737392,0.034521782590587254],["GREEN GARDEN TEACUP AND SAUCER -> PINK GARDEN TEACUP AND SAUCER",12.39619424737392,0.034521782590587254]]},"dirs":[["green is scanned, suggest pink",319,0.5768025078369906,135],["pink is scanned, suggest green",228,0.8070175438596491,44]],"filt":{"all":688,"sup":[204,144],"conf":[238,153],"lift":[144,90]},"scatter":[[0.0202,0.7021,0.987],[0.0202,0.0284,0.987],[0.02265,0.0319,0.994],[0.02265,0.707,0.994],[0.01163,0.6867,0.966],[0.01163,0.0164,0.966],[0.02531,0.6458,0.908],[0.02531,0.0356,0.908],[0.02816,0.6765,0.951],[0.02816,0.0396,0.951],[0.02367,0.6824,0.959],[0.02367,0.0333,0.959],[0.01122,0.0158,1.004],[0.01122,0.7143,1.004],[0.02082,0.0293,1.07],[0.02082,0.7612,1.07],[0.01163,0.0164,0.932],[0.01163,0.6628,0.932],[0.01469,0.8276,1.164],[0.01469,0.0207,1.164],[0.01184,0.716,1.007],[0.01184,0.0166,1.007],[0.0249,0.7011,0.986],[0.0249,0.035,0.986],[0.01918,0.7344,1.033],[0.01918,0.027,1.033],[0.02898,0.0407,0.951],[0.02898,0.6762,0.951],[0.02878,0.0405,1.011],[0.02878,0.7194,1.011],[0.01204,0.7375,1.037],[0.01204,0.0169,1.037],[0.01224,0.7229,1.016],[0.01224,0.0172,1.016],[0.01082,0.7465,1.05],[0.01082,0.0152,1.05],[0.01878,0.6815,0.958],[0.01878,0.0264,0.958],[0.01612,0.6371,0.896],[0.01612,0.0227,0.896],[0.01449,0.0204,0.979],[0.01449,0.6961,0.979],[0.01735,0.6855,0.964],[0.01735,0.0244,0.964],[0.01265,0.6889,0.969],[0.01265,0.0178,0.969],[0.01082,0.1815,1.217],[0.01082,0.0725,1.217],[0.04143,0.6952,0.977],[0.04143,0.0582,0.977],[0.01041,0.0503,0.845],[0.01041,0.1747,0.845],[0.0202,0.0284,0.91],[0.0202,0.6471,0.91],[0.01939,0.7037,0.989],[0.01939,0.0273,0.989],[0.01347,0.7097,0.998],[0.01347,0.0189,0.998],[0.01408,0.0198,1.043],[0.01408,0.7419,1.043],[0.02429,0.7391,1.039],[0.02429,0.0341,1.039],[0.01653,0.0232,0.934],[0.01653,0.6639,0.934],[0.01102,0.6923,0.973],[0.01102,0.0155,0.973],[0.01755,0.0247,0.96],[0.01755,0.6825,0.96],[0.01184,0.1835,1.23],[0.01184,0.0793,1.23],[0.04102,0.6361,0.894],[0.04102,0.0577,0.894],[0.01245,0.0602,0.934],[0.01245,0.193,0.934],[0.01041,0.6711,0.944],[0.01041,0.0146,0.944],[0.02306,0.6608,0.929],[0.02306,0.0324,0.929],[0.01306,0.6337,0.891],[0.01306,0.0184,0.891],[0.02265,0.6937,0.975],[0.02265,0.0319,0.975],[0.01245,0.6289,0.884],[0.01245,0.0175,0.884],[0.01612,0.693,0.974],[0.01612,0.0227,0.974],[0.01347,0.1638,1.098],[0.01347,0.0903,1.098],[0.05939,0.7221,1.015],[0.05939,0.0835,1.015],[0.01061,0.129,1.115],[0.01061,0.0917,1.115],[0.01143,0.139,1.044],[0.01143,0.0859,1.044],[0.01408,0.0922,1.122],[0.01408,0.1712,1.122],[0.01776,0.0859,1.044],[0.01776,0.2159,1.044],[0.01082,0.0925,1.125],[0.01082,0.1315,1.125],[0.01347,0.1564,1.048],[0.01347,0.0903,1.048],[0.05857,0.6801,0.956],[0.05857,0.0824,0.956],[0.01082,0.1256,1.085],[0.01082,0.0935,1.085],[0.01061,0.1232,1.417],[0.01061,0.1221,1.417],[0.01245,0.1445,1.086],[0.01245,0.0936,1.086],[0.01327,0.0869,1.009],[0.01327,0.154,1.009],[0.01898,0.0918,1.066],[0.01898,0.2204,1.066],[0.01041,0.089,1.033],[0.01041,0.1209,1.033],[0.02143,0.7095,0.998],[0.02143,0.0301,0.998],[0.01816,0.6496,0.913],[0.01816,0.0255,0.913],[0.01286,0.7412,1.042],[0.01286,0.0181,1.042],[0.01327,0.7222,1.015],[0.01327,0.0187,1.015],[0.01469,0.0207,0.973],[0.01469,0.6923,0.973],[0.01184,0.6988,0.983],[0.01184,0.0166,0.983],[0.01347,0.7021,0.987],[0.01347,0.0189,0.987],[0.01061,0.1275,0.854],[0.01061,0.0711,0.854],[0.05694,0.0801,0.961],[0.05694,0.6838,0.961],[0.01122,0.0844,1.013],[0.01122,0.1348,1.013],[0.01143,0.1373,1.378],[0.01143,0.1148,1.378],[0.01143,0.0749,0.899],[0.01143,0.1373,0.899],[0.01714,0.0829,0.996],[0.01714,0.2059,0.996],[0.01,0.1536,1.03],[0.01,0.067,1.03],[0.04633,0.7116,1.001],[0.04633,0.0651,1.001],[0.03755,0.5768,12.396],[0.03755,0.807,12.396],[0.04857,0.7461,12.065],[0.04857,0.7855,12.065],[0.01306,0.0632,0.97],[0.01306,0.2006,0.97],[0.10551,0.1484,0.994],[0.10551,0.7073,0.994],[0.01633,0.1411,0.946],[0.01633,0.1094,0.946],[0.01245,0.1432,0.96],[0.01245,0.0834,0.96],[0.0198,0.1488,0.997],[0.0198,0.1327,0.997],[0.01531,0.1521,1.02],[0.01531,0.1026,1.02],[0.01245,0.0834,0.838],[0.01245,0.125,0.838],[0.01286,0.1442,0.966],[0.01286,0.0862,0.966],[0.02204,0.1444,0.968],[0.02204,0.1477,0.968],[0.01,0.1628,1.091],[0.01,0.067,1.091],[0.02694,0.1303,0.873],[0.02694,0.1806,0.873],[0.01082,0.1417,0.95],[0.01082,0.0725,0.95],[0.01694,0.1449,0.971],[0.01694,0.1135,0.971],[0.02816,0.0396,0.965],[0.02816,0.6866,0.965],[0.0251,0.6613,0.93],[0.0251,0.0353,0.93],[0.08286,0.716,1.007],[0.08286,0.1165,1.007],[0.02224,0.0313,1.008],[0.02224,0.7171,1.008],[0.0598,0.6878,0.967],[0.0598,0.0841,0.967],[0.0251,0.7029,0.988],[0.0251,0.0353,0.988],[0.02918,0.7259,1.021],[0.02918,0.041,1.021],[0.03939,0.7338,1.032],[0.03939,0.0554,1.032],[0.03265,0.6897,0.97],[0.03265,0.0459,0.97],[0.09224,0.6933,0.975],[0.09224,0.1297,0.975],[0.03796,0.75,1.055],[0.03796,0.0534,1.055],[0.01551,0.0218,1.018],[0.01551,0.7238,1.018],[0.06755,0.6714,0.944],[0.06755,0.095,0.944],[0.01531,0.7812,1.098],[0.01531,0.0215,1.098],[0.01796,0.7395,1.04],[0.01796,0.0253,1.04],[0.0198,0.7239,1.018],[0.0198,0.0278,1.018],[0.01327,0.7386,1.039],[0.01327,0.0187,1.039],[0.02571,0.0362,0.958],[0.02571,0.6811,0.958],[0.01776,0.635,0.893],[0.01776,0.025,0.893],[0.02388,0.0336,0.951],[0.02388,0.6763,0.951],[0.03163,0.6798,0.956],[0.03163,0.0445,0.956],[0.02,0.7368,1.036],[0.02,0.0281,1.036],[0.02306,0.0324,1.096],[0.02306,0.7793,1.096],[0.04245,0.6865,0.965],[0.04245,0.0597,0.965],[0.07082,0.0996,1.0],[0.07082,0.7111,1.0],[0.06449,0.0907,1.017],[0.06449,0.7231,1.017],[0.01837,0.7258,1.021],[0.01837,0.0258,1.021],[0.04041,0.7472,1.051],[0.04041,0.0568,1.051],[0.01673,0.0235,0.88],[0.01673,0.626,0.88],[0.0151,0.7115,1.0],[0.0151,0.0212,1.0],[0.03163,0.6982,0.982],[0.03163,0.0445,0.982],[0.01245,0.7176,1.009],[0.01245,0.0175,1.009],[0.02388,0.0336,1.003],[0.02388,0.7134,1.003],[0.01367,0.0192,0.924],[0.01367,0.6569,0.924],[0.01102,0.6667,0.937],[0.01102,0.0155,0.937],[0.01612,0.7117,1.001],[0.01612,0.0227,1.001],[0.01102,0.6506,0.915],[0.01102,0.0155,0.915],[0.01694,0.0238,0.981],[0.01694,0.6975,0.981],[0.10612,0.6952,0.977],[0.10612,0.1492,0.977],[0.01959,0.0275,1.038],[0.01959,0.7385,1.038],[0.03551,0.0499,1.059],[0.03551,0.7532,1.059],[0.01776,0.6905,0.971],[0.01776,0.025,0.971],[0.01245,0.6224,0.875],[0.01245,0.0175,0.875],[0.04571,0.7442,1.046],[0.04571,0.0643,1.046],[0.01041,0.6538,0.919],[0.01041,0.0146,0.919],[0.01837,0.7317,1.029],[0.01837,0.0258,1.029],[0.01694,0.7217,1.015],[0.01694,0.0238,1.015],[0.0349,0.7215,1.014],[0.0349,0.0491,1.014],[0.01265,0.6739,0.948],[0.01265,0.0178,0.948],[0.01429,0.7368,1.036],[0.01429,0.0201,1.036],[0.03347,0.0471,1.098],[0.03347,0.781,1.098],[0.14388,0.696,0.979],[0.14388,0.2023,0.979],[0.01327,0.7143,1.004],[0.01327,0.0187,1.004],[0.05306,0.6952,0.977],[0.05306,0.0746,0.977],[0.0151,0.7255,1.02],[0.0151,0.0212,1.02],[0.07878,0.6736,0.947],[0.07878,0.1108,0.947],[0.01592,0.0224,0.988],[0.01592,0.7027,0.988],[0.02204,0.6708,0.943],[0.02204,0.031,0.943],[0.01245,0.7093,0.997],[0.01245,0.0175,0.997],[0.01939,0.748,1.052],[0.01939,0.0273,1.052],[0.03041,0.0428,0.957],[0.03041,0.6804,0.957],[0.02918,0.7114,1.0],[0.02918,0.041,1.0],[0.01122,0.6627,0.932],[0.01122,0.0158,0.932],[0.02796,0.7366,17.956],[0.02796,0.6816,17.956],[0.0102,0.0494,1.203],[0.0102,0.2488,1.203],[0.01347,0.1164,0.875],[0.01347,0.1012,0.875],[0.01327,0.1318,1.139],[0.01327,0.1146,1.139],[0.01184,0.1023,1.027],[0.01184,0.1189,1.027],[0.01592,0.1043,0.901],[0.01592,0.1376,0.901],[0.02327,0.1125,0.973],[0.02327,0.2011,0.973],[0.01408,0.1204,1.041],[0.01408,0.1217,1.041],[0.02531,0.2911,9.383],[0.02531,0.8158,9.383],[0.01265,0.0951,1.094],[0.01265,0.1455,1.094],[0.01082,0.0709,0.815],[0.01082,0.1244,0.815],[0.0198,0.0958,1.101],[0.0198,0.2277,1.101],[0.01612,0.4514,11.228],[0.01612,0.401,11.228],[0.02082,0.5829,10.859],[0.02082,0.3878,10.859],[0.01918,0.5371,11.345],[0.01918,0.4052,11.345],[0.02551,0.6345,11.822],[0.02551,0.4753,11.822],[0.02163,0.5381,11.364],[0.02163,0.4569,11.364],[0.02878,0.6078,11.323],[0.02878,0.5361,11.323],[0.01,0.0484,0.901],[0.01,0.1863,0.901],[0.01224,0.1217,0.915],[0.01224,0.092,0.915],[0.01633,0.1227,1.232],[0.01633,0.1639,1.232],[0.01163,0.0874,0.98],[0.01163,0.1304,0.98],[0.02857,0.2147,6.416],[0.02857,0.8537,6.416],[0.02082,0.1364,1.025],[0.02082,0.1564,1.025],[0.03204,0.155,1.165],[0.03204,0.2408,1.165],[0.01531,0.1309,0.984],[0.01531,0.115,0.984],[0.01204,0.0582,1.151],[0.01204,0.2379,1.151],[0.01408,0.0922,0.917],[0.01408,0.14,0.917],[0.0202,0.0977,0.971],[0.0202,0.2008,0.971],[0.01224,0.1047,1.041],[0.01224,0.1217,1.041],[0.02204,0.7883,20.88],[0.02204,0.5838,20.88],[0.03,0.7946,22.506],[0.03,0.8497,22.506],[0.02163,0.7737,21.915],[0.02163,0.6127,21.915],[0.0351,0.5677,12.2],[0.0351,0.7544,12.2],[0.02082,0.7669,25.917],[0.02082,0.7034,25.917],[0.01,0.0655,1.059],[0.01,0.1617,1.059],[0.01224,0.0592,0.958],[0.01224,0.198,0.958],[0.01265,0.0829,0.832],[0.01265,0.127,0.832],[0.0202,0.0977,0.981],[0.0202,0.2029,0.981],[0.01143,0.0977,0.981],[0.01143,0.1148,0.981],[0.01143,0.0749,0.839],[0.01143,0.1281,0.839],[0.01816,0.0879,0.985],[0.01816,0.2037,0.985],[0.0102,0.1887,0.913],[0.0102,0.0494,0.913],[0.03163,0.153,1.002],[0.03163,0.2072,1.002],[0.01204,0.0789,1.033],[0.01204,0.1578,1.033],[0.01735,0.1483,0.972],[0.01735,0.1136,0.972],[0.01429,0.0691,1.125],[0.01429,0.2326,1.125],[0.01082,0.0523,1.082],[0.01082,0.2236,1.082],[0.01776,0.0859,1.125],[0.01776,0.2326,1.125],[0.02204,0.1885,0.912],[0.02204,0.1066,0.912],[0.01347,0.7586,1.067],[0.01347,0.0936,1.138],[0.01347,0.2268,1.097],[0.01347,0.0652,1.097],[0.01347,0.1638,1.138],[0.01347,0.0189,1.067],[0.01245,0.6559,0.922],[0.01245,0.0865,1.005],[0.01245,0.2125,1.028],[0.01245,0.0602,1.028],[0.01245,0.1445,1.005],[0.01245,0.0175,0.922],[0.01082,0.0752,0.903],[0.01082,0.631,0.887],[0.01082,0.19,0.919],[0.01082,0.0523,0.919],[0.01082,0.0152,0.887],[0.01082,0.1299,0.903],[0.02592,0.6902,0.97],[0.02592,0.5595,12.024],[0.02592,0.8194,12.586],[0.02592,0.3981,12.586],[0.02592,0.557,12.024],[0.02592,0.0364,0.97],[0.03327,0.6849,0.963],[0.03327,0.7181,11.612],[0.03327,0.7837,12.037],[0.03327,0.511,12.037],[0.03327,0.538,11.612],[0.03327,0.0468,0.963],[0.02816,0.5798,12.461],[0.02816,0.75,12.129],[0.02816,0.8023,12.324],[0.02816,0.4326,12.324],[0.02816,0.4554,12.129],[0.02816,0.6053,12.461],[0.01184,0.1429,0.958],[0.01184,0.725,1.019],[0.01184,0.1122,0.97],[0.01184,0.1023,0.97],[0.01184,0.0166,1.019],[0.01184,0.0793,0.958],[0.01286,0.1394,0.934],[0.01286,0.6495,0.913],[0.01286,0.1219,0.916],[0.01286,0.0966,0.916],[0.01286,0.0181,0.913],[0.01286,0.0862,0.934],[0.01449,0.1365,0.915],[0.01449,0.6574,0.924],[0.01449,0.1373,0.9],[0.01449,0.0949,0.9],[0.01449,0.0204,0.924],[0.01449,0.0971,0.915],[0.01816,0.1262,0.846],[0.01816,0.6742,0.948],[0.01816,0.1721,0.833],[0.01816,0.0879,0.833],[0.01816,0.0255,0.948],[0.01816,0.1218,0.846],[0.01204,0.1528,1.025],[0.01204,0.7108,0.999],[0.01204,0.1141,0.976],[0.01204,0.103,0.976],[0.01204,0.0169,0.999],[0.01204,0.0807,1.025],[0.01837,0.7317,17.838],[0.01837,0.6569,0.924],[0.01837,0.6522,17.181],[0.01837,0.4839,17.181],[0.01837,0.0258,0.924],[0.01837,0.4478,17.838],[0.01061,0.6667,0.937],[0.01061,0.1,0.864],[0.01061,0.1281,0.839],[0.01061,0.0695,0.839],[0.01061,0.0917,0.864],[0.01061,0.0149,0.937],[0.01714,0.7368,1.036],[0.01714,0.1191,1.03],[0.01714,0.2069,1.001],[0.01714,0.0829,1.001],[0.01714,0.1481,1.03],[0.01714,0.0241,1.036],[0.01755,0.2935,9.462],[0.01755,0.6935,0.975],[0.01755,0.789,9.075],[0.01755,0.2019,9.075],[0.01755,0.0247,0.975],[0.01755,0.5658,9.462],[0.01367,0.6907,0.971],[0.01367,0.095,1.093],[0.01367,0.2287,1.106],[0.01367,0.0661,1.106],[0.01367,0.1573,1.093],[0.01367,0.0192,0.971],[0.01143,0.7089,0.997],[0.01143,0.4553,11.324],[0.01143,0.3916,10.965],[0.01143,0.32,10.965],[0.01143,0.2843,11.324],[0.01143,0.0161,0.997],[0.01551,0.7451,1.048],[0.01551,0.6179,11.512],[0.01551,0.3938,11.026],[0.01551,0.4343,11.026],[0.01551,0.289,11.512],[0.01551,0.0218,1.048],[0.01388,0.7234,1.017],[0.01388,0.5528,11.676],[0.01388,0.425,11.9],[0.01388,0.3886,11.9],[0.01388,0.2931,11.676],[0.01388,0.0195,1.017],[0.01878,0.736,1.035],[0.01878,0.6434,11.986],[0.01878,0.4767,11.857],[0.01878,0.467,11.857],[0.01878,0.3498,11.986],[0.01878,0.0264,1.035],[0.0149,0.6887,0.968],[0.0149,0.5105,10.782],[0.0149,0.4562,11.348],[0.0149,0.3706,11.348],[0.0149,0.3147,10.782],[0.0149,0.0209,0.968],[0.02102,0.7305,1.027],[0.02102,0.6437,11.994],[0.02102,0.5337,11.272],[0.02102,0.444,11.272],[0.02102,0.3916,11.994],[0.02102,0.0296,1.027],[0.0102,0.1106,1.111],[0.0102,0.1441,1.083],[0.0102,0.625,0.879],[0.0102,0.0143,0.879],[0.0102,0.0767,1.083],[0.0102,0.1025,1.111],[0.01959,0.6857,0.964],[0.01959,0.2124,6.346],[0.01959,0.8205,6.166],[0.01959,0.1472,6.166],[0.01959,0.5854,6.346],[0.01959,0.0275,0.964],[0.01388,0.6667,0.937],[0.01388,0.1308,0.983],[0.01388,0.1504,0.986],[0.01388,0.0909,0.986],[0.01388,0.1043,0.983],[0.01388,0.0195,0.937],[0.02245,0.7006,0.985],[0.02245,0.156,1.173],[0.02245,0.2434,1.177],[0.02245,0.1086,1.177],[0.02245,0.1687,1.173],[0.02245,0.0316,0.985],[0.0102,0.6667,0.937],[0.0102,0.1295,0.973],[0.0102,0.1106,0.946],[0.0102,0.0873,0.946],[0.0102,0.0767,0.973],[0.0102,0.0143,0.937],[0.01286,0.6364,0.895],[0.01286,0.0894,0.888],[0.01286,0.1903,0.921],[0.01286,0.0622,0.921],[0.01286,0.1278,0.888],[0.01286,0.0181,0.895],[0.01408,0.7931,21.007],[0.01408,0.6389,0.898],[0.01408,0.5476,19.586],[0.01408,0.5036,19.586],[0.01408,0.0198,0.898],[0.01408,0.373,21.007],[0.02061,0.8016,22.704],[0.02061,0.6871,0.966],[0.02061,0.8632,22.864],[0.02061,0.5459,22.864],[0.02061,0.029,0.966],[0.02061,0.5838,22.704],[0.01327,0.7471,21.161],[0.01327,0.6132,0.862],[0.01327,0.5556,19.87],[0.01327,0.4745,19.87],[0.01327,0.0187,0.862],[0.01327,0.3757,21.161],[0.02306,0.657,0.924],[0.02306,0.5433,11.676],[0.02306,0.729,11.79],[0.02306,0.3729,11.79],[0.02306,0.4956,11.676],[0.02306,0.0324,0.924],[0.01633,0.7843,1.103],[0.01633,0.8163,27.586],[0.01633,0.708,26.083],[0.01633,0.6015,26.083],[0.01633,0.5517,27.586],[0.01633,0.023,1.103],[0.0149,0.1035,1.04],[0.0149,0.7374,1.037],[0.0149,0.2104,1.018],[0.0149,0.0721,1.018],[0.0149,0.0209,1.037],[0.0149,0.1496,1.04],[0.01327,0.0922,1.034],[0.01327,0.7303,1.027],[0.01327,0.2057,0.995],[0.01327,0.0642,0.995],[0.01327,0.0187,1.027],[0.01327,0.1487,1.034],[0.02143,0.6774,0.952],[0.02143,0.1489,0.976],[0.02143,0.2019,0.977],[0.02143,0.1037,0.977],[0.02143,0.1404,0.976],[0.02143,0.0301,0.952],[0.01163,0.6706,0.943],[0.01163,0.1477,0.967],[0.01163,0.1096,0.937],[0.01163,0.0995,0.937],[0.01163,0.0762,0.967],[0.01163,0.0164,0.943],[0.01061,0.7429,1.044],[0.01061,0.0738,1.201],[0.01061,0.2321,1.123],[0.01061,0.0513,1.123],[0.01061,0.1728,1.201],[0.01061,0.0149,1.044],[0.01163,0.6552,0.921],[0.01163,0.2192,1.06],[0.01163,0.0809,1.059],[0.01163,0.1524,1.059],[0.01163,0.0563,1.06],[0.01163,0.0164,0.921],[0.01327,0.6019,0.846],[0.01327,0.1684,0.815],[0.01327,0.0922,0.788],[0.01327,0.1134,0.788],[0.01327,0.0642,0.815],[0.01327,0.0187,0.846],[0.01102,0.5745,10.703],[0.01102,0.5294,11.182],[0.01102,0.383,10.723],[0.01102,0.3086,10.723],[0.01102,0.2328,11.182],[0.01102,0.2053,10.703],[0.01347,0.6226,11.601],[0.01347,0.528,11.152],[0.01347,0.4681,11.643],[0.01347,0.335,11.643],[0.01347,0.2845,11.152],[0.01347,0.251,11.601],[0.01776,0.8056,22.816],[0.01776,0.5918,21.168],[0.01776,0.8208,21.739],[0.01776,0.4703,21.739],[0.01776,0.635,21.168],[0.01776,0.5029,22.816],[0.01878,0.6667,0.937],[0.01878,0.5644,12.13],[0.01878,0.7244,11.715],[0.01878,0.8142,12.506],[0.01878,0.3866,12.22],[0.01878,0.5,11.779],[0.01878,0.4053,11.546],[0.01878,0.5349,11.546],[0.01878,0.4423,11.779],[0.01878,0.5935,12.22],[0.01878,0.2884,12.506],[0.01878,0.3036,11.715],[0.01878,0.4035,12.13],[0.01878,0.0264,0.937],[0.01122,0.7971,22.577],[0.01122,0.6322,0.889],[0.01122,0.5446,19.477],[0.01122,0.8462,22.412],[0.01122,0.5093,21.328],[0.01122,0.4365,20.178],[0.01122,0.3741,21.073],[0.01122,0.6322,21.073],[0.01122,0.5189,20.178],[0.01122,0.4701,21.328],[0.01122,0.2973,22.412],[0.01122,0.4015,19.477],[0.01122,0.0158,0.889],[0.01122,0.3179,22.577]],"weak":[153,153],"funnel":[688,42,36,23,14],"short":[["RETRO ALARM CLOCK GREEN","RETRO ALARM CLOCK RED",102,0.020816326530612245,0.7669172932330827,25.916515426497277],["PARTY PAPER PLATES","PARTY PAPER CUPS",147,0.03,0.8497109826589595,22.505858459615684],["PARTY PAPER NAPKINS","PARTY PAPER PLATES",106,0.02163265306122449,0.7737226277372263,21.914687144002365],["PARTY PAPER NAPKINS","PARTY PAPER CUPS",108,0.022040816326530613,0.7883211678832117,20.87985796014993],["KNEELING PAD ROBIN DESIGN","KNEELING PAD HERB DESIGN",137,0.027959183673469386,0.7365591397849462,17.95591932809073],["PINK GARDEN TEACUP AND SAUCER","GREEN GARDEN TEACUP AND SAUCER",184,0.037551020408163265,0.8070175438596491,12.39619424737392],["PINK GARDEN TEACUP AND SAUCER","ROSE GARDEN TEACUP AND SAUCER",172,0.03510204081632653,0.7543859649122807,12.199641016733253],["ROSE GARDEN TEACUP AND SAUCER","GREEN GARDEN TEACUP AND SAUCER",238,0.04857142857142857,0.7854785478547854,12.06534446548103],["LUNCH BAG FOREST","LUNCH BAG POLKA DOT",125,0.025510204081632654,0.6345177664974618,11.821813900523054],["LUNCH BAG FOREST","LUNCH BAG STRIPE",106,0.02163265306122449,0.5380710659898477,11.36443199719937],["LUNCH BAG STRIPE","LUNCH BAG POLKA DOT",141,0.028775510204081634,0.6077586206896551,11.323259472925134],["LUNCH BAG BLUE CHECK","LUNCH BAG POLKA DOT",102,0.020816326530612245,0.5828571428571429,10.859315589353612],["LINEN APRON","LINEN TEA TOWEL",124,0.025306122448979593,0.8157894736842106,9.383493946132939],["TIERED CAKE STAND","PACK OF CAKE CASES",140,0.02857142857142857,0.8536585365853658,6.41553194673051]],"fam":[["PACK OF CAKE CASES + TIERED CAKE STAND",2,0.21472392638036808,140,536,5107.6],["LINEN APRON + LINEN TEA TOWEL",2,0.2910798122065728,124,330,1865.5000000000002],["LUNCH BAG BLUE CHECK + LUNCH BAG FOREST + LUNCH BAG POLKA DOT + LUNCH BAG STRIPE",4,0.38783269961977185,23,380,1452.7499999999998],["GREEN GARDEN TEACUP AND SAUCER + PINK GARDEN TEACUP AND SAUCER + ROSE GARDEN TEACUP AND SAUCER",3,0.5676567656765676,138,256,979.3999999999999],["RETRO ALARM CLOCK GREEN + RETRO ALARM CLOCK RED",2,0.7034482758620689,102,74,277.5],["KNEELING PAD HERB DESIGN + KNEELING PAD ROBIN DESIGN",2,0.681592039800995,137,113,186.45000000000002],["PARTY PAPER CUPS + PARTY PAPER NAPKINS + PARTY PAPER PLATES",3,0.5837837837837838,87,134,127.2]],"counter":[["LUNCH BAG STRIPE","LUNCH BAG POLKA DOT",0.6077586206896551,11.323259472925134,91,177.45],["LUNCH BAG FOREST","LUNCH BAG STRIPE",0.5380710659898477,11.36443199719937,91,177.45],["LUNCH BAG BLUE CHECK","LUNCH BAG POLKA DOT",0.5828571428571429,10.859315589353612,73,142.35],["LUNCH BAG FOREST","LUNCH BAG POLKA DOT",0.6345177664974618,11.821813900523054,72,140.4],["LINEN APRON","LINEN TEA TOWEL",0.8157894736842106,9.383493946132939,28,68.60000000000001],["TIERED CAKE STAND","PACK OF CAKE CASES",0.8536585365853658,6.41553194673051,24,13.200000000000001]],"stab":[["RETRO ALARM CLOCK GREEN -> RETRO ALARM CLOCK RED",25.916515426497277,27.03075396825397,24.762122200478363],["PARTY PAPER PLATES -> PARTY PAPER CUPS",22.505858459615684,21.25085792724777,24.003302146395157],["PARTY PAPER NAPKINS -> PARTY PAPER PLATES",21.914687144002365,20.11002239641657,24.134467731894585],["PARTY PAPER NAPKINS -> PARTY PAPER CUPS",20.87985796014993,19.625353706847765,22.451176051318605],["KNEELING PAD ROBIN DESIGN -> KNEELING PAD HERB DESIGN",17.95591932809073,17.246935373148965,18.756509500351868],["PINK GARDEN TEACUP AND SAUCER -> GREEN GARDEN TEACUP AND SAUCER",12.39619424737392,11.95300288486756,12.945180023228804],["PINK GARDEN TEACUP AND SAUCER -> ROSE GARDEN TEACUP AND SAUCER",12.199641016733253,12.030619786717349,12.389900926813677],["ROSE GARDEN TEACUP AND SAUCER -> GREEN GARDEN TEACUP AND SAUCER",12.06534446548103,11.726057813154586,12.394622687837618],["LUNCH BAG FOREST -> LUNCH BAG POLKA DOT",11.821813900523054,11.884595959595957,11.754583719768853],["LUNCH BAG FOREST -> LUNCH BAG STRIPE",11.36443199719937,11.996866096866095,10.830150345388054],["LUNCH BAG STRIPE -> LUNCH BAG POLKA DOT",11.323259472925134,11.868557368557367,10.776037172253568],["LUNCH BAG BLUE CHECK -> LUNCH BAG POLKA DOT",10.859315589353612,11.169733044733043,10.569247546346784],["LINEN APRON -> LINEN TEA TOWEL",9.383493946132939,8.846428571428572,9.998874549819927],["TIERED CAKE STAND -> PACK OF CAKE CASES",6.41553194673051,6.236322808927599,6.616931479642503]],"halves":[2477,2423],"words":[["nurse","hospital",0.25,1.0,2.6666666666666665],["exam","student",0.25,1.0,2.0],["hospital","doctor",0.375,1.0,2.0],["nurse","doctor",0.25,1.0,2.0],["patient","doctor",0.375,1.0,2.0],["school","student",0.375,1.0,2.0],["teacher","student",0.375,1.0,2.0],["doctor","hospital",0.375,0.75,2.0],["doctor","patient",0.375,0.75,2.0],["student","school",0.375,0.75,2.0],["student","teacher",0.375,0.75,2.0]],"scale":[["Marigold Lane",4900,120,7140,588000],["supermarket chain",10000000,5000,12497500,50000000000],["large e-commerce site",100000000,1000000,499999500000,100000000000000]],"shuf":[[0.02,204,54,54,144,0,0],[0.01,688,144,144,538,0,0],[0.005,2100,340,308,1818,26,0],[0.002,13200,3572,2514,10064,1144,16]],"cov":[[0.02,19],[0.005,35]]};
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const nf=(n,d)=>n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const C={o:"#B8530F",a:"#C98A1E",b:"#5B4330",r:"#8A3410",g:"#9A8B72",ink:"#33291E"};
+
+/* progress + nav */
+const prog=$("#prog"),links=$$(".topbar a"),secs=links.map(a=>$(a.getAttribute("href")));
+function onScroll(){const h=document.documentElement;prog.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";let cur=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<120)cur=i});links.forEach((a,i)=>a.classList.toggle("active",i===cur))}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+/* date helpers */
+const mLabel=(y0,m0,i)=>new Date(Date.UTC(y0,m0+i,1)).toLocaleDateString("en-US",{month:"short",year:"numeric",timeZone:"UTC"});
+const dLabel=(i,base=Date.UTC(2016,0,1))=>new Date(base+i*864e5).toLocaleDateString("en-US",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const monthLabels=(y0,m0,n)=>Array.from({length:n},(_,i)=>mLabel(y0,m0,i));
+const yearTicks=(y0,m0,n)=>{const t=[];for(let i=0;i<n;i++){const d=new Date(Date.UTC(y0,m0+i,1));if(d.getUTCMonth()===0)t.push({i,label:String(d.getUTCFullYear())})}return t};
+
+/* nice ticks */
+function niceTicks(lo,hi,k){const raw=(hi-lo)/k,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,s=(f<1.5?1:f<3?2:f<7?5:10)*p;const t=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)t.push(+v.toFixed(10));return t}
+const tickFmt=(v,step)=>Math.abs(v)>=1000?fmt(v):(Math.abs(v)<10?nf(v,v%1?2:0):nf(v,Math.abs(v)<100&&v%1?1:0));
+
+function legend(root,series){root.innerHTML='<div class="lg">'+series.map(s=>`<span><svg width="30" height="10" aria-hidden="true"><line x1="0" y1="5" x2="30" y2="5" stroke="${s.color}" stroke-width="${s.w||2.5}" stroke-dasharray="${s.dash||""}" opacity="${s.op||1}"/></svg>${s.name}</span>`).join("")+"</div>"}
+
+/* line chart */
+function lineChart(root,o){
+  const W=720,H=o.h||240,pl=58,pr=14,pt=12,pb=o.noX?8:26,N=o.labels.length;
+  let lo=Infinity,hi=-Infinity;o.series.forEach(s=>s.y.forEach(v=>{if(v!=null&&isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+  (o.bands||[]).forEach(b=>b.lo.concat(b.hi).forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+  if(o.ymin!=null)lo=o.ymin;if(o.ymax!=null)hi=o.ymax;const pad=(hi-lo)*.06||1;if(o.ymin==null)lo-=pad;if(o.ymax==null)hi+=pad;
+  const x=i=>pl+i*(W-pl-pr)/(N-1),y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb);
+  root.innerHTML='<div class="chw"><div class="tip"></div></div>';const wrap=$(".chw",root),tip=$(".tip",wrap);
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":o.aria||"Line chart",tabindex:0});wrap.insertBefore(svg,tip);
+  niceTicks(lo,hi,o.yt||4).forEach(v=>{el("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"#D6C7A9","stroke-width":1},svg);const t=el("text",{x:pl-7,y:y(v)+4,"text-anchor":"end","font-size":11.5,fill:"#66573F"},svg);t.textContent=(o.yFmt||tickFmt)(v)});
+  (o.bands||[]).forEach(b=>{let d="";const idx=b.lo.map((_,i)=>i).filter(i=>b.lo[i]!=null);idx.forEach((i,k)=>{d+=(k?"L":"M")+x(i)+" "+y(b.hi[i])});idx.slice().reverse().forEach(i=>{d+="L"+x(i)+" "+y(b.lo[i])});el("path",{d:d+"Z",fill:b.color||"#D9792B","fill-opacity":.25,stroke:"none"},svg)});
+  if(o.zero&&lo<0&&hi>0)el("line",{x1:pl,x2:W-pr,y1:y(0),y2:y(0),stroke:"#66573F","stroke-width":1.2},svg);
+  (o.xt||[]).forEach(t=>{el("line",{x1:x(t.i),x2:x(t.i),y1:H-pb,y2:H-pb+4,stroke:"#66573F"},svg);const e=el("text",{x:x(t.i),y:H-8,"text-anchor":"middle","font-size":11.5,fill:"#66573F"},svg);e.textContent=t.label});
+  (o.vlines||[]).forEach(v=>{el("line",{x1:x(v.i),x2:x(v.i),y1:pt,y2:H-pb,stroke:v.color||C.r,"stroke-width":2,"stroke-dasharray":v.dash||"6 4"},svg);if(v.label){const t=el("text",{x:x(v.i)+4,y:pt+11,"font-size":11.5,"font-weight":700,fill:v.color||C.r},svg);t.textContent=v.label}});
+  o.series.forEach(s=>{let d="",pen=false;s.y.forEach((v,i)=>{if(v==null||!isFinite(v)){pen=false;return}d+=(pen?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1);pen=true});
+    el("path",{d,fill:"none",stroke:s.color,"stroke-width":s.w||2.5,"stroke-dasharray":s.dash||"",opacity:s.op||1,"stroke-linejoin":"round"},svg)});
+  (o.marks||[]).forEach(m=>{el("circle",{cx:x(m.i),cy:y(m.v),r:6,fill:m.color||C.r,stroke:"#FFFBF1","stroke-width":2},svg);if(m.label){const t=el("text",{x:x(m.i)+(m.dx||9),y:y(m.v)+(m.dy||4),"font-size":11.5,"font-weight":700,fill:m.color||C.r,"text-anchor":m.anchor||"start"},svg);t.textContent=m.label}});
+  const g=el("g",{style:"display:none"},svg),gl=el("line",{y1:pt,y2:H-pb,stroke:"#33291E","stroke-width":1,"stroke-dasharray":"3 3"},g),dots=o.series.map(s=>el("circle",{r:4,fill:s.color,stroke:"#FFFBF1","stroke-width":1.5},g));
+  let cur=Math.floor(N/2);
+  function show(i){cur=i;g.style.display="";const px=x(i);gl.setAttribute("x1",px);gl.setAttribute("x2",px);
+    let h=`<b>${o.labels[i]}</b>`;o.series.forEach((s,k)=>{const v=s.y[i];if(v==null||!isFinite(v)){dots[k].style.display="none";return}dots[k].style.display="";dots[k].setAttribute("cx",px);dots[k].setAttribute("cy",y(v));h+=`<br>${s.name}: ${(o.vFmt||fmt)(v)}`});
+    tip.innerHTML=h;tip.style.display="block";const pct=px/W*100;tip.style.left=pct>60?"auto":`calc(${pct}% + 10px)`;tip.style.right=pct>60?`calc(${100-pct}% + 10px)`:"auto";tip.style.top="0";
+    o.onHover&&o.onHover(i)}
+  svg.addEventListener("pointermove",e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;show(Math.max(0,Math.min(N-1,Math.round((px-pl)/(W-pl-pr)*(N-1)))))});
+  svg.addEventListener("pointerleave",()=>{g.style.display="none";tip.style.display="none"});
+  svg.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){show(Math.min(N-1,cur+1));e.preventDefault()}if(e.key==="ArrowLeft"){show(Math.max(0,cur-1));e.preventDefault()}});
+  svg.addEventListener("blur",()=>{g.style.display="none";tip.style.display="none"});
+}
+/* bar chart (grouped) */
+let barId=0;
+function barChart(root,o){
+  const W=720,H=o.h||240,pl=58,pr=14,pt=22,pb=28,N=o.labels.length,ns=o.series.length,id="h"+(barId++);
+  let lo=Math.min(0,...o.series.flatMap(s=>s.v)),hi=Math.max(0,...o.series.flatMap(s=>s.v));if(o.ymin!=null)lo=o.ymin;if(o.ymax!=null)hi=o.ymax;if(o.hline)hi=Math.max(hi,o.hline.v);const pad=(hi-lo)*.08;hi+=pad;if(lo<0)lo-=pad;
+  const y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb),gw=(W-pl-pr)/N,bw=gw*.78/ns;
+  root.innerHTML="";const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":o.aria||"Bar chart"});root.appendChild(svg);
+  const defs=el("defs",{},svg),pat=el("pattern",{id,width:6,height:6,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);el("rect",{width:6,height:6,fill:"#F5DDBD"},pat);el("rect",{width:3,height:6,fill:C.b},pat);
+  niceTicks(lo,hi,4).forEach(v=>{el("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"#D6C7A9"},svg);const t=el("text",{x:pl-7,y:y(v)+4,"text-anchor":"end","font-size":11.5,fill:"#66573F"},svg);t.textContent=(o.yFmt||tickFmt)(v)});
+  el("line",{x1:pl,x2:W-pr,y1:y(0),y2:y(0),stroke:"#66573F","stroke-width":1.2},svg);
+  if(o.hline){el("line",{x1:pl,x2:W-pr,y1:y(o.hline.v),y2:y(o.hline.v),stroke:"#8A3410","stroke-width":2.5,"stroke-dasharray":"6 4"},svg);const ht=el("text",{x:W-pr-4,y:y(o.hline.v)-5,"text-anchor":"end","font-size":12,"font-weight":700,fill:"#8A3410"},svg);ht.textContent=o.hline.label||""}
+  o.labels.forEach((l,i)=>{const t=el("text",{x:pl+gw*(i+.5),y:H-9,"text-anchor":"middle","font-size":11.5,fill:"#66573F"},svg);t.textContent=l;
+    o.series.forEach((s,k)=>{const v=s.v[i];if(v==null)return;const bx=pl+gw*i+gw*.11+bw*k,y0=y(0),y1=y(v);
+      const r=el("rect",{x:bx,y:Math.min(y0,y1),width:bw,height:Math.max(1,Math.abs(y1-y0)),fill:s.hatch?`url(#${id})`:s.color,stroke:s.hatch?C.b:"none"},svg);el("title",{},r).textContent=`${l}: ${(o.vFmt||fmt)(v)}`;
+      if(o.labelsOn!==false&&ns<=2){const t2=el("text",{x:bx+bw/2,y:(v>=0?y1-4:y1+12),"text-anchor":"middle","font-size":ns>1?9.5:11,fill:C.ink},svg);t2.textContent=(o.vFmt||fmt)(v)}})});
+}
+
+const f1=v=>nf(v,1),f2=v=>nf(v,2),f3=v=>nf(v,3);
+function row(cells,tag="td"){return "<tr>"+cells.map(c=>`<${tag}>${c}</${tag}>`).join("")+"</tr>"}
+function kp(root,items){root.innerHTML=items.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("")}
+function setPressed(sel,fn){$$(sel+" button").forEach(b=>b.setAttribute("aria-pressed",fn(b)))}
+function tabs(sel,fn,init){$$(sel+" button").forEach(b=>b.onclick=()=>{fn(b.dataset.k);setPressed(sel,x=>x.dataset.k===b.dataset.k)});fn(init)}
+function hbars(root,rows,series,dec=2){const mx=Math.max(...rows.flatMap(r=>r.vals))*1.08||1;root.innerHTML=rows.map(r=>`<div class="hb${r.cls||""}"><span class="hn">${r.name}</span><span class="hv">${r.vals.map((v,k)=>`<span class="hbar" style="width:${(v/mx*100).toFixed(1)}%;background:${series[k].color}"><i>${r.fmt?r.fmt(v):nf(v,dec)}</i></span>`).join("")}</span></div>`).join("")+(series.length>1?`<div class="lg" style="margin-top:8px">${series.map(s=>`<span><svg width="14" height="10" aria-hidden="true"><rect width="14" height="10" fill="${s.color}"/></svg>${s.name}</span>`).join("")}</div>`:"")}
+const ONE=[{name:"",color:C.o}],B=D.board;
+const tbl=(root,head,rows)=>{root.innerHTML=row(head,"th")+rows.map(r=>row(r)).join("")};
+const sci=v=>{if(v<1e6)return fmt(v);const e=Math.floor(Math.log10(v));return nf(v/Math.pow(10,e),2)+" × 10^"+e};
+const ttl=s=>s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+const SHORT=s=>s.replace(/ \+ /g," + ");
+/* 1 */
+(function(){const c=D.cold;hbars($("#c_chart"),[["Candle tin → carrier bag",c.candle],["Green teacup → pink teacup",c.tea]].map(r=>({name:r[0],vals:[r[1][0]/r[1][1]*100],fmt:v=>nf(v,1)+"%"})),ONE,1);
+  tbl($("#c_tab"),["Claim","Bills with the first item","Also have the second","Share"],[["Candle tin → carrier bag",c.candle[1],c.candle[0],nf(c.candle[0]/c.candle[1]*100,1)+"%"],["Green teacup → pink teacup",c.tea[1],c.tea[0],nf(c.tea[0]/c.tea[1]*100,1)+"%"]])})();
+/* 2 */
+(function(){const T={T1:[1,3,6,8],T2:[1,3,7,12],T3:[1,7,3,16]};
+  function d(){const k=+$("#t_s").value,cnt={};Object.values(T).forEach(t=>{const s=t.slice().sort((a,b)=>a-b);const comb=(a,n)=>n===0?[[]]:a.flatMap((x,i)=>comb(a.slice(i+1),n-1).map(r=>[x].concat(r)));comb(s,k).forEach(c=>{const key="{"+c.join(", ")+"}";cnt[key]=(cnt[key]||0)+1})});
+    const e=Object.entries(cnt).sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1));tbl($("#t_tab"),["Transaction","Items"],Object.entries(T).map(([a,b])=>[a,"{"+b.join(", ")+"}"]));
+    hbars($("#t_chart"),e.slice(0,6).map(r=>({name:r[0],vals:[r[1]],fmt:v=>v+" of 3 bills"})),ONE,0)}
+  $("#t_s").onchange=d;d();kp($("#z_kpi"),[["Rows (product lines)",fmt(D.size[0])],["Distinct bills",fmt(D.size[1])],["Distinct product text",D.size[2]],["Distinct customer IDs",fmt(D.size[3])],["Empty descriptions",D.size[4]]])})();
+/* 3 */
+(function(){const cx=D.cancel;const K=[()=>`<div class="tw"><table>${row(["","Negative quantity: no","Negative quantity: yes"],"th")}${row(["Bill does not start with C",fmt(cx[0][0]),fmt(cx[0][1])])}${row(["Bill starts with C",fmt(cx[1][0]),fmt(cx[1][1])])}</table></div><p class="sub">262 rows, all with a negative quantity, and all on bills that start with C. Some negative rows are not on C bills, though: see the next kind.</p>`,
+  ()=>`<div class="ct">Text typed on rows with price 0 (rows)</div>`+Object.entries(D.zero_text).map(r=>`<span class="chip" style="margin:2px">${r[0]==="nan"?"(no text)":r[0]}: ${r[1]}</span>`).join("")+`<p class="sub">Price 0 and text such as <code>damaged</code> or <code>wrongly marked</code>: negative rows without a C, positive rows, and rows with no text. They are stock notes, not products.</p>`,
+  ()=>`<div class="tw"><table>${row(["InvoiceNo","Description","Quantity","UnitPrice"],"th")}${D.neg_price.map(r=>row(r)).join("")}</table></div><p class="sub">Negative price, <code>Adjust bad debt</code>: 2 rows. An accounting correction, not a sale.</p>`];
+  tabs("#k_btns",k=>$("#k_body").innerHTML=K[+k](),"0");
+  const A=D.audit;$("#a_btns").innerHTML=`<button data-k="-1">All steps</button>`+A.map((a,i)=>`<button data-k="${i}">Step ${i+1}</button>`).join("");
+  tabs("#a_btns",k=>{k=+k;const rows=k<0?A:[A[k]];tbl($("#a_tab"),["Step","Rows before","Removed","Rows after"],rows.map(r=>[r[0],fmt(r[1]),fmt(r[2]),fmt(r[3])]));
+    hbars($("#a_chart"),A.map((r,i)=>({name:r[0],vals:[r[2]],fmt:v=>fmt(v)+" removed",cls:k===i?"":(k<0?"":" nv")})),ONE,0)},"-1");
+  const ys=[()=>hbars($("#y_chart"),Object.entries(D.country).map(r=>({name:r[0],vals:[r[1]],fmt:fmt})),ONE,0),()=>hbars($("#y_chart"),[["UK",D.cups.UK],["Other countries",D.cups["other countries"]]].map(r=>({name:r[0],vals:[r[1]],fmt:v=>nf(v,1)+"%"})),ONE,1)];
+  $("#y_m").onchange=()=>ys[+$("#y_m").value]();ys[0]()})();
+/* 4 */
+(function(){const q=D.qhead,b=D.bhead;tabs("#q_btns",k=>{const src=+k?b:q.rows;tbl($("#q_tab"),["Bill"].concat(q.cols.map(ttl)),src.map(r=>[r[0]].concat(r.slice(1).map(v=>+k?(v?"True":"False"):v))))},"0");
+  kp($("#q_kpi"),[["Bills × products",fmt(D.mat.shape[0])+" × "+D.mat.shape[1]],["Cells that are True",nf(D.mat.true*100,1)+"%"],["Memory as quantities",nf(D.mat.mem[0],2)+" MB"],["Memory as True/False",nf(D.mat.mem[1],2)+" MB"]]);
+  const m=D.multi;kp($("#s_kpi"),[["All bills",fmt(m[0])],["Bills with 2+ products",fmt(m[1])+" ("+nf(m[1]/m[0]*100,1)+"%)"],["Carrier bag, all bills",nf(m[2]*100,1)+"%"],["Carrier bag, 2+ products",nf(m[3]*100,1)+"%"]])})();
+/* 5 */
+(function(){const sl=$("#b_n"),spy=365*24*3600;function d(){const n=+sl.value;$("#b_no").textContent=n;const sets=Math.pow(2,n),yrs=sets/1e9/spy;
+    kp($("#b_kpi"),[["Item sets 2^n",sci(sets)],["Time at 1 billion per second",yrs<1/365?nf(sets/1e9,sets/1e9<10?3:0)+" seconds":yrs<2?nf(yrs*365,1)+" days":sci(yrs)+" years"]])}
+  sl.oninput=d;d();tbl($("#b_tab"),["Products","Item sets checked","Appear in 2%+ of bills","Seconds (this machine)"],D.brute.map(r=>[r[0],fmt(r[1]),r[2],nf(r[3],3)]))})();
+/* 6 */
+(function(){const toy=D.toy;$("#ap_toy").innerHTML=toy.map((b,i)=>`<span class="chip" style="margin:2px">${i+1}: ${b.join(", ")}</span>`).join("");
+  const L=D.toy_ap,msg=["Eggs appears twice, below 3, so it is dropped and no larger set with eggs is ever built.","Six pairs are counted. jam with milk (1) and butter with jam (2) are dropped.","Two candidates are pruned without counting, because each contains a dropped pair: bread + butter + jam and bread + jam + milk. Only bread, butter, milk is counted, and it is frequent with 3.","There is nothing to join, so the algorithm stops. Apriori counted 12 item sets in total. Brute force would count 2^5 − 1 = 31."];
+  tabs("#ap_btns",k=>{k=+k;if(k>=L.length){$("#ap_tab").innerHTML=row(["No candidates left"],"th");$("#ap_msg").textContent=msg[k];return}
+    const l=L[k];$("#ap_tab").innerHTML=row(["Candidate (size "+l.size+")","Baskets containing it","Verdict (minimum count 3)"],"th")+l.rows.map(r=>row([r[0].join(" + "),r[1],r[2]?"keep":"drop"])).join("")+l.pruned.map(p=>row([p.join(" + "),"not counted","pruned"])).join("");$("#ap_msg").textContent=msg[k]},"0");
+  const F=D.freq;kp($("#f_kpi"),[["Frequent item sets",F.n],["Single products",F.bylen[1]],["Pairs",F.bylen[2]],["Triples",F.bylen[3]],["Pairs counted by Apriori",fmt(F.pairs[1])+" of "+fmt(F.pairs[0])]]);
+  hbars($("#f_chart"),F.top.map(r=>({name:r[0].split(" + ").map(ttl).join(" + "),vals:[r[1]],fmt:v=>f3(v)})),ONE,3);
+  $("#th_btns").innerHTML=D.thr.map((r,i)=>`<button data-k="${i}">${nf(r[0]*100,0)}%</button>`).join("");tabs("#th_btns",k=>{const r=D.thr[+k];kp($("#th_kpi"),[["Minimum support",nf(r[0]*100,0)+"%"],["Bills needed",r[1]],["Item sets",r[2]],["Pairs or larger",r[3]],["Longest",r[4]+" products"]])},"2")})();
+/* 7 */
+(function(){$("#fp_order").innerHTML=D.fp_order.map(r=>`<span class="chip" style="margin:2px">${r[0]} (${r[1]})</span>`).join("");
+  const ul=(n)=>"<ul>"+n.map(x=>`<li role="treeitem"><b>${x[0]}</b> (${x[1]})${x[2].length?ul(x[2]):""}</li>`).join("")+"</ul>";$("#fp_tree").innerHTML="<div class='ct'>root</div>"+ul(D.fp_tree);
+  tbl($("#fc_tab"),["Minimum support","Item sets (Apriori)","Item sets (FP-Growth)","Same sets","Apriori seconds","FP-Growth seconds"],D.fpcmp.map(r=>[nf(r[0]*100,1)+"%",r[1],r[2],r[3]?"yes":"no",r[4],r[5]]))})();
+/* 8 */
+(function(){hbars($("#tr_chart"),D.trio.map(r=>({name:r[0]+" → "+r[1]+" ("+r[2]+" of "+r[3]+")",vals:[r[4]*100],fmt:v=>nf(v,1)+"%"})),ONE,1);
+  const sl=$("#r_n");function d(){const n=+sl.value;$("#r_no").textContent=n;kp($("#r_kpi"),[["Item sets 2^n",fmt(Math.pow(2,n))],["Possible rules",fmt(Math.pow(3,n)-Math.pow(2,n+1)+1)]])}sl.oninput=d;d()})();
+/* 9 */
+(function(){const P=[["Toothbrush → milk (100 baskets)",100,14,80,10],["Bread → milk (600,000 baskets)",600000,7500,60000,6000],["Candle tin → carrier bag (Marigold Lane)",4900,488,3485,347],["Green → pink teacup (Marigold Lane)",4900,319,228,184]];
+  const sel=$("#m_p");sel.innerHTML=P.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
+  function calc(){const N=+$("#m_N").value,x=+$("#m_x").value,y=+$("#m_y").value,b=+$("#m_b").value;if(!(N>0&&x>0&&y>0&&b>=0&&b<=Math.min(x,y)&&x<=N&&y<=N)){$("#m_kpi").innerHTML="";$("#m_msg").textContent="Check the counts: both ≤ the smaller of X and Y, and X, Y ≤ N.";return}
+    const sx=x/N,sy=y/N,sxy=b/N,cf=sxy/sx,lf=cf/sy,lv=sxy-sx*sy,cv=cf<1?(1-sy)/(1-cf):Infinity;
+    kp($("#m_kpi"),[["Support",f3(sxy)],["Confidence",f3(cf)],["Lift",f2(lf)],["Leverage",nf(lv,4)],["Extra baskets",nf(lv*N,1)],["Conviction",isFinite(cv)?f2(cv):"infinity"]]);
+    $("#m_msg").textContent=lf>1.05?"Lift above 1: bought together more than chance. Confidence "+f3(cf)+" against "+f3(sy)+" expected if X and Y were unrelated.":lf<0.95?"Lift below 1: bought together less than chance. Confidence "+f3(cf)+" is below the "+f3(sy)+" expected if unrelated.":"Lift about 1: X and Y behave as if independent. Confidence "+f3(cf)+" only repeats how common Y is ("+f3(sy)+")."}
+  sel.onchange=()=>{const p=P[+sel.value];$("#m_N").value=p[1];$("#m_x").value=p[2];$("#m_y").value=p[3];$("#m_b").value=p[4];calc()};["m_N","m_x","m_y","m_b"].forEach(i=>$("#"+i).oninput=calc);sel.onchange();
+  const names={5:"Lift",4:"Confidence",3:"Support",6:"Leverage",7:"Extra bills"};
+  function pc(){const m=+$("#p_m").value,rows=D.pairs.slice().sort((a,b)=>b[m]-a[m]);hbars($("#p_chart"),rows.map(r=>({name:r[0],vals:[Math.max(0,r[m])],fmt:v=>m===5?nf(r[m],1):m===7?nf(r[m],1):nf(r[m],3)})),ONE,2);
+    tbl($("#p_tab"),["Rule","Bills","Support","Confidence","Lift","Leverage","Extra bills","Conviction"],D.pairs.map(r=>[r[0],r[1],f3(r[4]),f3(r[5]),f2(r[6]),nf(r[7],4),nf(r[8],1),r[9]==null?"infinity":f2(r[9])]))}
+  $("#p_m").onchange=pc;pc();
+  const C=D.cards,msgs={A:"Act: confidence 0.795, lift 22.5, on 147 bills.",B:"Ignore: confidence 0.716 is close to rule A, but the lift is 1.007 and the leverage almost zero."};
+  tabs("#rc_btns",k=>{const c=C[k];kp($("#rc_kpi"),[["Bills",c.bills],["Support",f3(c.support)],["Confidence",f3(c.confidence)],["Lift",f3(c.lift)],["Leverage",nf(c.leverage,4)],["Conviction",c.conviction==null?"infinity":f3(c.conviction)]]);$("#rc_msg").textContent=msgs[k]},"A")})();
+/* 10 */
+(function(){tbl($("#rl_tab"),["Antecedent","Consequent","Support","Confidence","Lift","Leverage","Conviction"],D.rules_head.map(r=>[r[0].split(" + ").map(ttl).join(" + "),r[1].split(" + ").map(ttl).join(" + "),f3(r[2]),f3(r[3]),f2(r[4]),nf(r[5],4),f2(r[6])]));
+  tbl($("#ck_tab"),["Metric (pink → green)","By hand","mlxtend"],D.check.map(r=>[r[0],nf(r[1],4),nf(r[2],4)]));
+  tabs("#rk_btns",k=>tbl($("#rk_tab"),["Rule","Lift","Leverage"],D.simple[k].map(r=>[r[0].split(" -> ").map(x=>ttl(x)).join(" → "),f2(r[1]),nf(r[2],4)])),"lift");
+  tabs("#dr_btns",k=>{const r=D.dirs[+k];kp($("#dr_kpi"),[["Offer",r[0]],["Bills with the trigger",r[1]],["Confidence",f3(r[2])],["Trigger bills without the other cup",r[3]]])},"0")})();
+/* 11 */
+(function(){const P=D.scatter,W=720,H=300,pl=48,pr=14,pt=12,pb=34,xmin=0.0095,xmax=Math.max(...P.map(p=>p[0]))*1.05;
+  const x=v=>pl+(Math.log(v)-Math.log(xmin))/(Math.log(xmax)-Math.log(xmin))*(W-pl-pr),y=v=>pt+(1-v)*(H-pt-pb);
+  const root=$("#fl_chart"),svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Each dot is one of 688 association rules, support on a log scale against confidence, coloured by lift"},null);root.appendChild(svg);
+  [0,.25,.5,.75,1].forEach(v=>{el("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"#D6C7A9"},svg);const t=el("text",{x:pl-6,y:y(v)+4,"text-anchor":"end","font-size":11.5,fill:"#66573F"},svg);t.textContent=v});
+  [0.01,0.02,0.03,0.05].forEach(v=>{el("line",{x1:x(v),x2:x(v),y1:H-pb,y2:H-pb+4,stroke:"#66573F"},svg);const t=el("text",{x:x(v),y:H-pb+16,"text-anchor":"middle","font-size":11.5,fill:"#66573F"},svg);t.textContent=v});
+  const xl=el("text",{x:W/2,y:H-3,"text-anchor":"middle","font-size":11.5,fill:"#66573F"},svg);xl.textContent="support (log scale)";const yl=el("text",{x:12,y:H/2,"font-size":11.5,fill:"#66573F",transform:`rotate(-90 12 ${H/2})`,"text-anchor":"middle"},svg);yl.textContent="confidence";
+  const vs=el("line",{y1:pt,y2:H-pb,stroke:C.r,"stroke-dasharray":"5 4","stroke-width":1.5},svg),hs=el("line",{x1:pl,x2:W-pr,stroke:C.r,"stroke-dasharray":"5 4","stroke-width":1.5},svg);
+  const col=l=>{const t=Math.min(1,Math.log(Math.max(l,1))/Math.log(30));const a=[232,215,184],b=[138,52,16];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(",")})`};
+  const dots=P.map(p=>el("circle",{cx:x(p[0]),cy:y(p[1]),r:3.2,fill:col(p[2]),stroke:"#7a5a3a","stroke-width":.4},svg));
+  const S=$("#fl_s"),Cc=$("#fl_c"),L=$("#fl_l");
+  function d(){const s=+S.value,c=+Cc.value,l=+L.value;$("#fl_so").textContent=nf(s*100,1)+"%";$("#fl_co").textContent=c;$("#fl_lo").textContent=l;vs.setAttribute("x1",x(s));vs.setAttribute("x2",x(s));hs.setAttribute("y1",y(c));hs.setAttribute("y2",y(c));
+    let n=0,weak=0;P.forEach((p,i)=>{const ok=p[0]>=s-1e-9&&p[1]>=c&&p[2]>=l;n+=ok;if(ok&&p[2]<1.1)weak++;dots[i].setAttribute("opacity",ok?1:.15)});
+    kp($("#fl_kpi"),[["Rules passing all three",n+" of "+P.length],["Of them with lift below 1.1",weak]])}
+  [S,Cc,L].forEach(i=>i.oninput=d);d();
+  const F=D.filt;tbl($("#fa_tab"),["One filter alone","Passes","The weakness that slips through"],[["support of 2% or more",F.sup[0],F.sup[1]+" of them have a lift below 1.1: popular items that happen to meet"],["confidence of 0.5 or more",F.conf[0],F.conf[1]+" of them have a lift below 1.1: mostly the popular consequent trap"],["lift of 3 or more",F.lift[0],F.lift[1]+" of them are below 2% support: thin evidence"]]);
+  const fu=["All rules at 1% support","All three thresholds","One suggested product","No simpler rule just as good","One rule per item set"];hbars($("#fu_chart"),D.funnel.map((v,i)=>({name:fu[i],vals:[v],fmt:fmt})),ONE,0);
+  tbl($("#sh_tab"),["Antecedent","Consequent","Bills","Support","Confidence","Lift"],D.short.map(r=>[ttl(r[0]),ttl(r[1]),r[2],f3(r[3]),f3(r[4]),f2(r[5])]));
+  function fm(){const two=$("#fm_t").value==="0",rows=D.fam.filter(r=>!two||r[2]>=0.5).sort((a,b)=>b[5]-a[5]);tbl($("#fm_tab"),["Family","Products","Weakest confidence","Bills with all","Bills with some","Value of missing items (£)"],rows.map(r=>[r[0].split(" + ").map(ttl).join(" + "),r[1],f2(r[2]),r[3],r[4],nf(r[5],2)]))}$("#fm_t").onchange=fm;fm();
+  tbl($("#ct_tab"),["When scanned","Offer","Confidence","Lift","Left to win","Value left (£)"],D.counter.map(r=>[ttl(r[0]),ttl(r[1]),f3(r[2]),f2(r[3]),r[4],nf(r[5],2)]));
+  tbl($("#st_tab"),["Rule","Lift, full year","Nov 2025 to Apr 2026","May 2026 to Oct 2026"],D.stab.map(r=>[r[0].split(" -> ").map(ttl).join(" → "),f2(r[1]),f2(r[2]),f2(r[3])]))})();
+/* 12 */
+(function(){const S=[["doctor","hospital","patient"],["doctor","patient","medicine"],["doctor","hospital","nurse"],["teacher","school","student"],["teacher","student","exam"],["school","student","exam"],["doctor","hospital","patient","nurse"],["teacher","school","student"]];
+  $("#w_sent").innerHTML=S.map((s,i)=>`<span class="chip" style="margin:2px">${i+1}: ${s.join(", ")}</span>`).join("");
+  tbl($("#w_tab"),["Antecedent","Consequent","Support","Confidence","Lift"],D.words.map(r=>[r[0],r[1],f3(r[2]),f2(r[3]),f2(r[4])]))})();
+/* 13 */
+(function(){const S=D.scale,rb=b=>{const u=["B","KB","MB","GB","TB"];let i=0;while(b>=1000&&i<4){b/=1000;i++}return nf(b,1)+" "+u[i]};
+  $("#sc_btns").innerHTML=S.map((s,i)=>`<button data-k="${i}">${s[0]}</button>`).join("");tabs("#sc_btns",k=>{const s=S[+k];kp($("#sc_kpi"),[["Transactions m",fmt(s[1])],["Products n",fmt(s[2])],["Possible pairs",fmt(s[3])],["Dense True/False table",rb(s[4])]])},"0");
+  function sh(){const m=+$("#sh_m").value,j=m-1;hbars($("#sh_chart"),D.shuf.flatMap(r=>[{name:nf(r[0]*100,1)+"% · real data",vals:[r[1+j]],fmt:fmt},{name:nf(r[0]*100,1)+"% · shuffled",vals:[r[4+j]],fmt:fmt,cls:" nv"}]),ONE,0);
+    tbl($("#sh_tab2"),["Minimum support","Real: all","Real: lift 1.5+","Real: lift 3+","Shuffled: all","Shuffled: lift 1.5+","Shuffled: lift 3+"],D.shuf.map(r=>[nf(r[0]*100,1)+"%"].concat(r.slice(1).map(fmt))))}
+  $("#sh_m").onchange=sh;sh()})();
+/* quizzes */
+const Q=[
+ {q:"Why does the basket representation in Market Basket Analysis leave out the quantity of each product?",o:["The quantity is nearly the same for every product sold in a retail store","The quantity is never captured by the billing systems of physical stores","The question is which products appear together, not how many of each one","The quantity would make every item set frequent and therefore of no use"],a:2,e:"The aim is to find products that occur in the same basket, and presence or absence is enough to answer that. Quantities differ widely between products and bills, as the data shows, so A is false. Billing systems do record quantity, and our file has a Quantity column, so B is false. Quantity does not change whether a product is present in a basket, so it could not make every item set frequent (D)."},
+ {q:"The set {A, B} appears in fewer than 100 transactions, and the minimum count is 100. What follows for {A, B, C}?",o:["It appears in fewer than 100 transactions, so it can be skipped","It appears in more than 100 transactions, since it has more items","It appears exactly as often as {A, B}, whatever the third item is","It cannot be judged until its transactions are counted in the data"],a:0,e:"Every transaction containing {A, B, C} also contains {A, B}, so the larger set cannot appear more often and must be below 100. Adding items adds a condition, so the count cannot go up (B). It would equal the count of {A, B} only if every such transaction also held C, which is not guaranteed (C). No counting is needed, and avoiding it is the point of Apriori (D)."},
+ {q:"A rule says that 63% of the baskets with bread also contain butter. Which statement is correct?",o:["Butter is the antecedent, since it is the item we would recommend","Read backwards, butter to bread, the rule must also stand at 63%","The rule proves that buying bread causes people to buy butter too","Bread is the antecedent and butter is the consequent in this rule"],a:3,e:"The \"if\" side of the rule is bread and the \"then\" side is butter. Butter is on the right, so it is the consequent, even though it is what we might recommend (A). The reverse rule divides by the number of butter baskets, which is usually different, so its percentage is not fixed by this one (B). The rule only counts items found together and cannot establish cause (C)."},
+ {q:"The rule tea to bag has a confidence of 70%, and 70% of all baskets contain a bag. What does this show?",o:["Tea strongly drives bag sales, since a confidence of 70% is high","Tea buyers take a bag no more often than shoppers do in general","Tea buyers avoid bags, because the lift here must be under one","Tea and bags rarely meet, because the support here must be low"],a:1,e:"Lift is confidence divided by the support of the consequent, 0.70 / 0.70 = 1, so tea makes no difference to the chance of a bag. A high confidence alone cannot show that tea drives anything (A). The lift is exactly 1, not below it, so there is no avoidance (C). Support depends on how common tea is, which is not given, and nothing here says it is low (D)."},
+ {q:"A rule has a lift of 40 but rests on 6 transactions out of 50,000. What is the most sensible next step?",o:["Launch the bundle at once, as its lift beats every other rule found","Drop the lift measure, as it stops working once it goes above ten","Treat it as unproven and check it on more data or a later period","Lower the minimum support further, so that the lift grows larger"],a:2,e:"A high lift says the items meet far more often than chance, but six transactions are too few to rely on, and a few bills more or less would change the value a lot, so it needs confirmation. Acting on lift alone ignores the evidence behind it and the small number of baskets affected (A). Lift has no upper limit and remains valid above ten; the problem is the small count (B). Lowering the threshold changes which rules appear, not the lift of this one, and it admits more chance rules (D)."}
+];
+$$(".quiz").forEach(box=>{
+  const d=Q[+box.dataset.q];let done=false;
+  box.innerHTML=`<div class="ct" style="color:var(--rust);font-size:13px;letter-spacing:.1em;text-transform:uppercase">Check your understanding</div><div class="q"></div><div class="os"></div><div class="fb" role="status"></div>`;
+  $(".q",box).textContent=d.q;
+  d.o.forEach((t,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<b>"+"ABCD"[i]+".</b> ";b.appendChild(document.createTextNode(t));
+    b.onclick=()=>{const fb=$(".fb",box);if(i===d.a){done=true;b.classList.add("right");$$(".opt",box).forEach(x=>x.disabled=true);fb.innerHTML="<b>Correct.</b> ";fb.appendChild(document.createTextNode(d.e))}else{b.classList.add("wrong");b.disabled=true;fb.innerHTML="<b>Not quite — try another option.</b>"}fb.classList.add("show")};
+    $(".os",box).appendChild(b)});
+});
+
+})();
+</script>
+</body>
+</html>
