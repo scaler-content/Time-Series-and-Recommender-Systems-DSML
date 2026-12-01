@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hidden Factors</title>
+<style>
+
+:root{
+  --bg:#F1E8D6; --paper:#FAF4E6; --card:#FFFBF1; --sand:#E7DBC2; --line:#D6C7A9;
+  --ink:#33291E; --muted:#66573F; --brown:#5B4330; --deep:#3B2A1C;
+  --orange:#B8530F; --orange-ink:#9C4509; --orange-btn:#A84A0B; --orange-2:#D9792B; --amber:#E3A94B; --tint:#F5DDBD; --tint-2:#FBEBD3; --rust:#8A3410;
+  --radius:14px; --shadow:0 1px 2px rgba(59,42,28,.08),0 6px 18px rgba(59,42,28,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.7}
+a{color:var(--orange-ink)}
+:focus-visible{outline:3px solid var(--orange-2);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top nav */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(250,244,230,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.topbar nav{max-width:1080px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 16px;scrollbar-width:thin}
+.topbar a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+.topbar a:hover{background:var(--tint-2);color:var(--orange-ink)}
+.topbar a.active{background:var(--orange-btn);color:#fff}
+.progress{height:3px;background:transparent}
+.progress i{display:block;height:100%;width:0;background:var(--orange-2)}
+
+/* hero */
+.hero{background:var(--deep);color:#F3E7D0;padding:72px 20px 64px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(217,121,43,.35),rgba(217,121,43,0) 70%)}
+.hero .wrap{max-width:860px;margin:0 auto;position:relative;z-index:1}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:700}
+.hero h1{font-family:var(--serif);font-size:clamp(32px,5.4vw,54px);line-height:1.12;margin:12px 0 18px;font-weight:700;color:#FFF6E4}
+.hero p{font-size:19px;max-width:700px;color:#E6D6B8;margin:0 0 22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid rgba(243,231,208,.35);border-radius:999px;padding:4px 14px;font-size:14px;color:#F3E7D0}
+
+/* layout */
+main{max-width:860px;margin:0 auto;padding:12px 20px 60px}
+section{padding-top:48px}
+section>h2{font-family:var(--serif);font-size:clamp(26px,3.6vw,34px);line-height:1.2;margin:0 0 6px;color:var(--deep)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--orange-ink)}
+h3{font-family:var(--serif);font-size:22px;margin:34px 0 8px;color:var(--deep)}
+h4{margin:20px 0 6px;font-size:17px;color:var(--brown)}
+p{margin:0 0 14px}
+ul,ol{padding-left:22px;margin:0 0 14px}
+li{margin-bottom:6px}
+code{font-family:var(--mono);font-size:.88em;background:var(--sand);padding:1px 6px;border-radius:5px}
+pre{background:#2F2217;color:#F2E5CC;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;margin:10px 0 14px}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+pre.out{background:var(--sand);color:var(--ink);border-left:4px solid var(--orange-2);border-radius:6px;margin-top:-6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);margin:18px 0}
+.card>h4:first-child,.card>.ct{margin-top:0}
+.ct{font-weight:700;color:var(--deep);font-size:16px;margin-bottom:4px}
+.sub{color:var(--muted);font-size:15px;margin-bottom:12px}
+.viz{border-top:5px solid var(--orange-2)}
+.viz .tag{display:inline-block;background:var(--tint);color:var(--rust);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 10px;border-radius:999px;margin-bottom:8px}
+.callout{background:var(--tint-2);border-left:5px solid var(--orange);border-radius:8px;padding:14px 18px;margin:18px 0}
+.callout b.h{display:block;color:var(--rust);font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.callout.note{background:var(--sand);border-left-color:var(--brown)}
+.callout.note b.h{color:var(--brown)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:720px){.grid2,.grid3{grid-template-columns:1fr}body{font-size:16px}}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.mini b{display:block;color:var(--deep);margin-bottom:2px}
+.mini .big{font-family:var(--serif);font-size:28px;color:var(--orange-ink);line-height:1.1}
+
+/* controls */
+button,.btn{font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:999px;border:1.5px solid var(--orange-btn);background:var(--card);color:var(--orange-ink);padding:6px 16px}
+button:hover{background:var(--tint-2)}
+button[aria-pressed="true"],button.on{background:var(--orange-btn);color:#fff}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+label{font-size:14px;font-weight:600;color:var(--brown)}
+input[type=range]{width:100%;accent-color:var(--orange-btn)}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 18px;margin-bottom:12px}
+.ctrl output{font-family:var(--mono);color:var(--orange-ink);font-weight:700}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}
+.chk input{accent-color:var(--orange-btn);width:18px;height:18px}
+
+/* tables */
+.tw{overflow-x:auto;margin:10px 0 14px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+th{background:var(--sand);color:var(--deep);font-size:14px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.hl td{background:var(--tint-2)}
+
+/* bars */
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bar .track{background:var(--sand);border-radius:6px;height:26px;overflow:hidden}
+.bar .fill{height:100%;border-radius:6px;transition:width .35s}
+.bar .v{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+@media(max-width:560px){.bar{grid-template-columns:1fr;gap:2px}.bar .v{text-align:left}}
+
+/* calendar grid */
+.cal{display:grid;grid-template-columns:42px repeat(12,minmax(0,1fr));gap:3px;font-size:11px;max-width:620px}
+.cal .hd,.cal .yr{color:var(--muted);font-weight:700;text-align:center;line-height:20px}
+.cal .yr{text-align:right;padding-right:4px}
+.cal .c{height:20px;border-radius:4px;background:var(--sand);border:1px solid var(--line);text-align:center;line-height:17px;color:var(--brown);font-size:11px}
+.cal .c.empty{background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,var(--tint) 3px 6px);border-color:var(--orange);color:var(--rust)}
+.cal .c.absent{background:transparent;border:1.5px dashed var(--rust);color:var(--rust);font-weight:700}
+.cal .c.blank{visibility:hidden}
+.cal .cnt{height:46px;display:flex;align-items:flex-end;justify-content:center}
+.cal .cnt i{display:block;width:100%;background:var(--orange);border-radius:3px 3px 0 0;position:relative}
+.cal .cnt i.top{background:var(--rust)}
+.cal .cn{text-align:center;font-weight:700;color:var(--deep);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:10px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:18px;height:14px;border-radius:3px;background:var(--sand);border:1px solid var(--line)}
+.sw.empty{background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,var(--tint) 3px 6px);border-color:var(--orange)}
+.sw.absent{background:transparent;border:1.5px dashed var(--rust)}
+
+svg text{font-family:var(--sans)}
+svg{max-width:100%;height:auto;display:block}
+.mrow{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0}
+.mrow div{border:1px solid var(--line);border-radius:6px;text-align:center;padding:8px 0;font-size:13px;font-weight:700;background:var(--sand);color:var(--brown)}
+.mrow .dip{background:var(--card);border:2px dashed var(--brown)}
+.mrow .peak{background:var(--orange-btn);color:#fff;border-color:var(--rust)}
+
+/* steps */
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.steps button{border-radius:10px}
+.stepbody{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+
+/* quiz */
+.quiz{border-left:6px solid var(--orange)}
+.quiz .q{font-weight:600;margin-bottom:10px}
+.opt{display:block;width:100%;text-align:left;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;margin:6px 0;font-weight:500}
+.opt:hover{border-color:var(--orange-2);background:var(--tint-2)}
+.opt.right{background:var(--orange-btn);color:#fff;border-color:var(--rust)}
+.opt.wrong{border:2px dashed var(--rust);background:var(--paper)}
+.quiz .fb{display:none;margin-top:10px;background:var(--sand);border-radius:8px;padding:10px 14px;font-size:15px}
+.quiz .fb.show{display:block}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0}
+summary{cursor:pointer;padding:12px 18px;font-weight:700;color:var(--deep);list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--orange-ink);font-size:20px;line-height:1}
+details[open] summary::after{content:"–"}
+details .dbody{padding:0 18px 14px}
+details pre{margin-top:0}
+
+footer{background:var(--deep);color:#D9C7A4;text-align:center;padding:28px 20px;font-size:14px}
+
+.chw{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--deep);color:#F3E7D0;font-size:12.5px;line-height:1.45;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:5;display:none}
+.eq{font-family:var(--serif);font-size:19px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;overflow-x:auto;text-align:center}
+.eq small{font-size:14px;color:var(--muted);font-family:var(--sans)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0 4px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.faq{border-left:5px solid var(--amber);background:var(--card);border-radius:8px;padding:12px 16px;margin:16px 0}
+.faq b{color:var(--rust)}
+.cal .c.test{background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,var(--tint) 3px 6px);border-color:var(--orange)}
+.cal .c.tr{background:var(--sand)}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chips2 button{font-size:13px;padding:4px 12px}
+.chips2 button[aria-pressed="true"]{background:var(--orange-btn);color:#fff}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0}
+.kpi div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.kpi b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kpi span{font-family:var(--serif);font-size:24px;color:var(--orange-ink)}
+input[type=number]{font:inherit;width:100%;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+tr.best td{background:var(--tint)}
+select{font:inherit;width:100%;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.hb{display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:10px;align-items:center;margin:5px 0;font-size:14.5px}
+.hb .hv{display:flex;flex-direction:column;gap:3px}.hbar{display:block;min-width:34px;height:20px;border-radius:3px;position:relative}
+.hbar i{position:absolute;left:100%;top:0;line-height:20px;margin-left:6px;font-style:normal;font-size:13px;color:var(--ink,#33291E);white-space:nowrap}
+.hv{padding-right:46px}.hb.nv .hn{font-style:italic}.hb.nv .hbar{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 3px,transparent 3px 6px)}
+.hc{display:block;padding:2px 6px;border-radius:3px;text-align:right}
+@media(max-width:560px){.hb{grid-template-columns:1fr;gap:2px}}
+pre{overflow-x:auto;max-width:100%}
+.pgrid{display:flex;flex-wrap:wrap;gap:10px}.pgrid svg{border:1px solid #D6C7A9;border-radius:6px;max-width:100%;height:auto}
+table.mx{border-collapse:collapse}table.mx td{border:1px solid #D6C7A9;padding:6px 10px;text-align:center}
+input[type=number]{width:100%;padding:8px;border:1px solid #D6C7A9;border-radius:8px;background:#FFFBF1;font:inherit}
+main code,main .eq,main .sub{overflow-wrap:anywhere}.eq{overflow-x:auto;max-width:100%}
+
+</style>
+</head>
+<body>
+<div class="topbar" role="banner">
+  <nav aria-label="Sections">
+    <a href="#open">Blanks</a><a href="#fact">Factorisation</a><a href="#model">Model</a><a href="#learn">SGD &amp; ALS</a><a href="#edge">Empty rows</a><a href="#pca">PCA &amp; SVD</a><a href="#km">K-Means &amp; GMM</a><a href="#d">Choosing d</a><a href="#nmf">NMF</a><a href="#sig">Signals</a><a href="#recap">Recap</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Time Series &amp; Recommender System · Class 10</div>
+    <h1>Hidden Factors: Matrix Factorization and the Maths Behind Every Embedding</h1>
+    <p>Fill the empty cells of a recipe rating matrix by writing it as a product of user vectors and item vectors, train those vectors with SGD and Alternating Least Squares, see how PCA, SVD, K-Means, GMM and NMF belong to the same family, choose the number of hidden factors honestly, and combine liked, watched and disliked signals.</p>
+    <div class="chips"><span class="chip">Case: KitchenLoop</span><span class="chip">800 users · 300 recipes</span><span class="chip">29,070 ratings</span></div>
+  </div>
+</header>
+
+<main>
+<section id="intro" style="padding-top:36px">
+  <div class="callout note"><b class="h">About the data</b>This class starts a <b>new story</b>. The business is <b>KitchenLoop</b>, a recipe video app, with three files. <code>recipes.csv</code>: one row per recipe video (<code>recipe_id</code>, <code>title</code>, <code>cuisine</code>). <code>ratings.csv</code>: one row per star rating (<code>user_id</code>, <code>recipe_id</code>, <code>rating</code> from 1 to 5). <code>interactions.csv</code>: one row per recipe shown to and opened by a user, with <code>watched_half</code> (watched more than 50%), <code>liked</code> and <code>disliked</code>, each 0 or 1. There are 300 recipe videos, 29,070 ratings and 52,846 interaction records for users numbered 1 to 800. The factorisation methods of the first half are written in NumPy; scikit-learn supplies PCA, NMF, K-Means, the Gaussian Mixture Model and t-SNE. The data is simulated for teaching. The users, recipes and numbers are not real.</div>
+</section>
+
+<section id="open">
+  <div class="kicker">1 · Cold open</div>
+  <h2>Fill in the blanks</h2>
+  <p>Ishaan runs recommendations at KitchenLoop. He has a giant table: 800 users down the side, 300 recipes across the top, and a star rating wherever someone left one. Almost every cell is blank. His manager asks a plain question: what rating would this person give a recipe they have never rated? If we can answer that for every blank, we know what to put on every home screen.</p>
+  <div class="card viz"><span class="tag">Visualizer · the rating matrix A</span>
+    <div class="kpi" id="o_kpi"></div>
+    <div class="ct" style="margin-top:12px">Share of cells that are filled</div><div id="o_fill"></div>
+    <p class="sub" style="margin:6px 0 0">A is the 800 by 300 rating matrix. Only 29,070 of its 240,000 cells are filled, so <b>87.9%</b> of it is blank.</p>
+  </div>
+  <p>Before building anything, hide some ratings we already know. A guess can only be checked if somebody holds the answer. We split the filled cells at random: 80% for training, 10% for validation and 10% for the final test. The validation and test cells look blank to every method.</p>
+  <div class="card viz"><span class="tag">Visualizer · the split</span>
+    <div class="kpi" id="o_split"></div>
+    <p class="sub" style="margin:6px 0 0">A random split of cells is the usual way to study matrix completion. For a live system, hiding the most recent ratings is a closer copy of real use.</p>
+  </div>
+  <p>Now play the game. Three ratings from the test set, for users and recipes we know reasonably well (at least 20 ratings by the user and 60 for the recipe in training). Each blank comes with only two clues. Guess before you reveal.</p>
+  <div class="card viz"><span class="tag">Visualizer · three blanks</span>
+    <div class="tw"><table id="o_mys"></table></div>
+    <div class="btnrow" id="o_rev" role="group" aria-label="Reveal"><button data-k="0" aria-pressed="true">Hide answers</button><button data-k="1" aria-pressed="false">Show factorisation and true rating</button></div>
+    <p class="sub" style="margin:6px 0 0" id="o_mm" aria-live="polite"></p>
+  </div>
+  <div class="faq"><b>What other clue would you want before guessing?</b><br>How people with similar taste rated this recipe, or how this user rated similar recipes. Looking for similar recipes needs users who rated <b>both</b>. Let us see how often that happens.</div>
+  <div class="card viz"><span class="tag">Visualizer · how often are two recipes rated together?</span>
+    <div class="kpi" id="o_pair"></div>
+    <p class="sub" style="margin:6px 0 0">Half of all recipe pairs were rated together by <b>7</b> users or fewer, and <b>30.3%</b> of pairs by fewer than 5. A similarity computed from a handful of shared users is shaky.</p>
+  </div>
+  <h3>The plan</h3>
+  <div class="grid3">
+    <div class="mini"><b>1</b> Write the big table as a product of two small ones.</div><div class="mini"><b>2</b> Learn those small tables from the filled cells only.</div><div class="mini"><b>3</b> See that PCA, SVD and clustering are the same idea with different rules.</div>
+    <div class="mini"><b>4</b> Choose the size of the small tables honestly, and read what they hold.</div><div class="mini"><b>5</b> Keep the factors non-negative, and combine several kinds of signal.</div>
+  </div>
+  <p>Instead of comparing whole rows and columns, we will describe every user and every recipe with a few hidden numbers. That is the whole trick.</p>
+</section>
+
+<section id="fact">
+  <div class="kicker">2 · Factorisation and matrix completion</div>
+  <h2>Writing a matrix as a product</h2>
+  <p>At school you learnt <b>factorisation</b>: writing a number as a product of its factors. 12 = 3 × 4, also 2 × 6, and also 2 × 2 × 3. A product hides its ingredients. Factorising asks which smaller pieces, multiplied together, give me this big thing. Matrices can be written the same way. <b>Matrix factorisation</b> (also called <b>matrix decomposition</b>) writes a matrix as a product of other matrices:</p>
+  <div class="eq">A<sub>n×m</sub> ≈ B<sub>n×d</sub> · C<sup>T</sup><sub>d×m</sub></div>
+  <div class="card viz"><span class="tag">Visualizer · a small factorisation</span>
+    <div class="ctrl"><div><label for="f_t">Show</label><select id="f_t"><option value="0">Two factors: B (3×2) · Cᵀ (2×4)</option><option value="1">Three factors: 3×2 · 2×3 · 3×4</option></select></div></div>
+    <div id="f_body"></div>
+    <p class="sub" style="margin:6px 0 0">A 3 by 2 matrix times a 2 by 4 matrix gives a 3 by 4 matrix: 12 numbers made from the numbers in two smaller tables. Any number of factors works as long as the inner sizes match and the final size is n × m, as in A = B·C·D. In recommender systems we usually use <b>two</b> factors. SVD, later today, uses three.</p>
+  </div>
+  <h3>Matrix completion</h3>
+  <p>Our A is sparse. If we could <b>approximately fill in</b> the blanks from the values we do have, we would know how each user might rate each recipe. Filling a partly observed matrix is called <b>matrix completion</b>. There are many ways to do it, and matrix factorisation is one of the most used.</p>
+  <div class="callout"><b class="h">Important</b>The assumption behind matrix factorisation is that a user's rating of an item can be written as the <b>dot product of a user vector and an item vector</b>.</div>
+  <p>This approach became widely known during the Netflix Prize: in December 2006, a competitor writing as Simon Funk published a simple version trained by gradient descent, and variants of it became central to the competition.</p>
+  <div class="card viz"><span class="tag">Visualizer · the shape of the idea</span>
+    <svg viewBox="0 0 640 170" role="img" aria-label="A large mostly empty rating grid A of size n by m is approximately equal to a tall thin matrix B of users times a short wide matrix C transposed of items, with inner size d" style="width:100%;height:auto">
+      <rect x="20" y="20" width="150" height="130" rx="4" fill="#F3E9D2" stroke="#5B4330"/>
+      <g fill="#C98A1E"><rect x="40" y="40" width="10" height="10"/><rect x="95" y="62" width="10" height="10"/><rect x="132" y="95" width="10" height="10"/><rect x="58" y="112" width="10" height="10"/><rect x="110" y="128" width="10" height="10"/></g>
+      <text x="95" y="165" text-anchor="middle" font-size="13" fill="#33291E">Ratings A (n × m)</text>
+      <text x="200" y="90" font-size="30" fill="#33291E">≈</text>
+      <rect x="240" y="20" width="60" height="130" rx="4" fill="#E9CFA0" stroke="#5B4330"/><text x="270" y="165" text-anchor="middle" font-size="13" fill="#33291E">Users B (n × d)</text>
+      <text x="318" y="92" font-size="26" fill="#33291E">·</text>
+      <rect x="340" y="60" width="200" height="50" rx="4" fill="#E2B27A" stroke="#5B4330"/><text x="440" y="165" text-anchor="middle" font-size="13" fill="#33291E">Items Cᵀ (d × m)</text>
+    </svg>
+  </div>
+  <p>Any completion method must beat the simple guesses. <b>RMSE</b> is the typical size of the error in stars, and lower is better.</p>
+  <div class="card viz"><span class="tag">Visualizer · the number to beat</span>
+    <div id="b_chart"></div>
+    <p class="sub" style="margin:6px 0 0">Validation RMSE for guessing the overall average (0.898), the user's own average (0.846) and the recipe's own average (0.846). The number to beat is <b>0.846</b>.</p>
+  </div>
+</section>
+
+<section id="model">
+  <div class="kicker">3 · The interaction model</div>
+  <h2>A rating is a dot product</h2>
+  <p>We assume A<sub>n×m</sub> ≈ B<sub>n×d</sub> · C<sup>T</sup><sub>d×m</sub>, where <i>n</i> is the number of users and <i>m</i> the number of items. B is <i>n × d</i>: one row per user. C is <i>m × d</i>: one row per item. We <b>transpose</b> C so that its shape, <i>d × m</i>, fits after B. By convention a vector is written as a column. So B<sub>i</sub> is the <i>d</i>-dimensional vector of user <i>i</i> (row <i>i</i> of B), C<sub>j</sub> is the vector of item <i>j</i> (row <i>j</i> of C), and one cell is</p>
+  <div class="eq">A<sub>ij</sub> ≈ B<sub>i</sub><sup>T</sup> C<sub>j</sub> = Σ<sub>f=1..d</sub> B<sub>if</sub> C<sub>jf</sub></div>
+  <p>The user and the item <b>interact</b> through this multiplication, so it is called the <b>interaction model</b>. Give every person a short taste card and every dish a short flavour card, with the same headings. Multiply heading by heading and add. A high total means a good match.</p>
+  <p>For illustration only, suppose there are two factors that we can name: spicy and sweet. Move the user's taste and watch the two dishes.</p>
+  <div class="card viz"><span class="tag">Visualizer · taste card times flavour card</span>
+    <div class="ctrl"><div><label for="s_a">User likes spicy: <output id="s_ao"></output></label><input id="s_a" type="range" min="-1" max="1" step="0.1" value="0.9"></div><div><label for="s_b">User likes sweet: <output id="s_bo"></output></label><input id="s_b" type="range" min="-1" max="1" step="0.1" value="0.1"></div></div>
+    <div class="tw"><table id="s_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Chilli Paneer has the flavour card (1.0, −0.2): spicy, not sweet. Brownie has (−0.3, 1.5): not spicy, very sweet. With the starting taste (0.9, 0.1) Chilli Paneer scores a dot product of 0.88 (predicted rating 4.73) against −0.12 (3.73) for the brownie. We add the overall average μ because our factors learn only how a rating <b>differs</b> from average.</p>
+  </div>
+  <div class="callout"><b class="h">Important</b>Here we invented the names "spicy" and "sweet". Learned factors come with <b>no names</b>.</div>
+  <p>With d = 4, B is 800 by 4 and C is 300 by 4, and B·Cᵀ is back to 800 by 300.</p>
+  <div class="card viz"><span class="tag">Visualizer · how few numbers we need to learn</span>
+    <div class="ctrl"><div><label for="m_d">Hidden factors d: <output id="m_do"></output></label><input id="m_d" type="range" min="1" max="300" value="4"></div></div>
+    <div class="kpi" id="m_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">With d = 4 we learn only <b>4,400</b> numbers, from <b>23,256</b> training ratings, and they can then produce all <b>240,000</b> cells. The single cell for the third user and the tenth recipe, with still-random vectors, is −0.00289: the dot product of two rows. Push d toward 300 and the numbers to learn far outgrow the ratings, so the model could memorise the training cells and say little about the blanks.</p>
+  </div>
+  <div class="card quiz" data-q="0"></div>
+</section>
+
+<section id="learn">
+  <div class="kicker">4 · Learning B and C</div>
+  <h2>Loss, SGD and Alternating Least Squares</h2>
+  <p>We have 800 users, 300 recipes and 240,000 cells, of which 23,256 are known for training. <b>Task:</b> from this small set of values, find a vector for every user and every item. We do not know B or C, but we want their product to be close to A<sub>ij</sub> <b>on every non-empty cell</b>. With Ω the set of observed cells:</p>
+  <div class="eq">min<sub>B,C</sub> Σ<sub>(i,j)∈Ω</sub> ( A<sub>ij</sub> − B<sub>i</sub><sup>T</sup> C<sub>j</sub> )² + λ ( ‖B‖<sub>F</sub>² + ‖C‖<sub>F</sub>² )</div>
+  <p>The first part is the squared error (its average is the mean squared loss). The second part, with weight λ, keeps the numbers small so that the model does not chase noise. ‖·‖<sub>F</sub>² is the sum of squared entries, explained in Section 7.</p>
+  <div class="callout"><b class="h">Important</b>The sum runs over <b>observed cells only</b>. A blank is unknown, so it contributes nothing to the loss.</div>
+  <p>The ratings are centred first: M = rating − μ on observed cells. With random vectors the training RMSE is 0.909. Our job is to push it down without losing accuracy on the hidden cells.</p>
+  <h3>Method 1: Stochastic Gradient Descent</h3>
+  <p>Start with random B and C. Visit one observed rating at a time, measure the error e<sub>ij</sub> = A<sub>ij</sub> − B<sub>i</sub><sup>T</sup> C<sub>j</sub>, and nudge both vectors with learning rate η:</p>
+  <div class="eq">B<sub>i</sub> ← B<sub>i</sub> + η ( e<sub>ij</sub> C<sub>j</sub> − λ B<sub>i</sub> ) &nbsp;&nbsp; C<sub>j</sub> ← C<sub>j</sub> + η ( e<sub>ij</sub> B<sub>i</sub> − λ C<sub>j</sub> )</div>
+  <div class="card viz"><span class="tag">Visualizer · five SGD steps on one rating</span>
+    <div class="tw"><table id="g_tab"></table></div>
+    <div id="g_chart"></div>
+    <p class="sub" style="margin:6px 0 0">One rating (target −0.852, a rating below average), two small starting vectors with d = 2, a large step of 0.3 and no penalty so the change is easy to see. The prediction starts at 0.420 and moves towards the target with every step, so the error shrinks. SGD repeats this over every observed rating, many times.</p>
+  </div>
+  <h3>Method 2: coordinate descent and Alternating Least Squares</h3>
+  <p>Treat B and C as two blocks of <b>coordinates</b>. Hold one still and improve the other, then swap, until nothing changes much. When C is fixed, finding B<sub>i</sub> is an ordinary <b>least squares</b> problem with an exact answer. Using only the rows of C for the items that user <i>i</i> rated (C<sub>Ω</sub>) and those ratings (a<sub>i</sub>):</p>
+  <div class="eq">B<sub>i</sub> = ( C<sub>Ω</sub><sup>T</sup> C<sub>Ω</sub> + λ I )<sup>−1</sup> C<sub>Ω</sub><sup>T</sup> a<sub>i</sub></div>
+  <p>Then fix B and solve every C<sub>j</sub> the same way. This is <b>Alternating Least Squares (ALS)</b>. Two friends hang a picture: one holds still while the other adjusts, then they swap. Each turn is easy, even though moving both at once is hard.</p>
+  <div class="card viz"><span class="tag">Visualizer · the ALS loop</span>
+    <div class="btnrow" id="al_btns" role="group" aria-label="Step"><button data-k="0" aria-pressed="true">Step 1 · fix B, solve C</button><button data-k="1" aria-pressed="false">Step 2 · fix C, solve B</button></div>
+    <div id="al_body" aria-live="polite"></div>
+  </div>
+  <div class="faq"><b>The item vector C<sub>j</sub> is solved from which ratings? And the user vector B<sub>i</sub>?</b><br>C<sub>j</sub> uses all the observed ratings that item <i>j</i> received from different users. B<sub>i</sub> uses all the observed ratings that user <i>i</i> gave. Empty cells are left out in both.</div>
+  <div class="card viz"><span class="tag">Visualizer · one half step of ALS on recipe 1</span>
+    <div class="kpi" id="h_kpi"></div>
+    <p class="sub" style="margin:6px 0 0">With the user vectors held fixed, one exact solve (<code>solve_vector</code>: left = otherᵀ·other + λI, right = otherᵀ·targets, solve) lowered the error on recipe 1's 174 ratings from 0.553 to 0.520. ALS is this function called for every user, then for every item, again and again.</p>
+  </div>
+  <div class="card viz"><span class="tag">Visualizer · SGD against ALS</span>
+    <div class="btnrow" id="v_btns" role="group" aria-label="Method"><button data-k="sgd" aria-pressed="true">SGD (40 epochs)</button><button data-k="als" aria-pressed="false">ALS (15 iterations)</button></div>
+    <div id="v_chart"></div><div id="v_lg"></div>
+    <div class="tw" style="margin-top:8px"><table id="v_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">ALS is nearly flat after about 8 iterations and ran much faster here, since each user (and each item) can be solved separately, even in parallel. SGD was still improving slowly when we stopped it, so this is not its best possible result. With millions of users and items, SGD needs care and a lot of computing.</p>
+  </div>
+  <div class="callout note"><b class="h">Note</b>With one block fixed, the other is an easy convex problem. With both free, the problem is not convex, so different random starts can end at different factors. The two methods use different λ values because SGD applies the penalty at every rating and ALS once per user or item.</div>
+  <h3>Completing the matrix</h3>
+  <p>Every one of the 240,000 cells now has a value, using Â<sub>ij</sub> = μ + B<sub>i</sub><sup>T</sup> C<sub>j</sub>. For example, the third user never rated the tenth recipe, and that cell is filled from their two vectors with <b>4.15</b>. Back to the cold open.</p>
+  <div class="card viz"><span class="tag">Visualizer · the answers to the cold open</span>
+    <div class="tw"><table id="a_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Two guesses are closer than the recipe average and one is clearly worse. A single cell proves nothing, which is why we judge a method on thousands of hidden cells with RMSE. User 88's vector came from their own 34 training ratings, and the recipe's vector from its 123 ratings by other users. Their dot product fills a cell that neither side had seen. <b>That is the link between matrix completion and recommendation.</b></p>
+  </div>
+  <details><summary>Practice · Add user and item biases</summary><div class="dbody">
+    <p>Some users rate everything high and some recipes are loved by all. Our model has to spend hidden factors on this. Give it explicit bias terms: Â<sub>ij</sub> = μ + b<sub>i</sub> + c<sub>j</sub> + B<sub>i</sub><sup>T</sup> C<sub>j</sub>.</p>
+    <ol><li>Prompt an AI assistant: "Here is my NumPy Alternating Least Squares for matrix factorisation on observed cells, with M the centred ratings, O the boolean mask, d = 4 and lam = 1. Add a user bias and an item bias, each with its own regularisation, and explain the update order."</li>
+    <li><b>Verify, do not trust:</b> with both biases fixed at zero, your code must give the notebook's validation RMSE of 0.632. Then check that the biases are computed from training cells only.</li>
+    <li><b>Integrate:</b> add the biased model's validation RMSE next to the plain one.</li></ol>
+    <p style="margin:0"><b>Reflect:</b> what does a user bias capture that the dot product captured badly? What does the biased model predict for user 100?</p></div></details>
+</section>
+
+<section id="edge">
+  <div class="kicker">5 · Boundary cases</div>
+  <h2>Empty rows and columns</h2>
+  <p>What if user 100 has never rated anything, either a newcomer or someone who simply does not rate? Row 100 of A is empty. And recipe 50 was uploaded today: column 50 is empty.</p>
+  <div class="faq"><b>What can the loss function tell us about the vector of user 100?</b><br>Nothing. No term in the sum contains that vector, apart from the penalty.</div>
+  <div class="card viz"><span class="tag">Visualizer · what each method does with an empty row</span>
+    <div class="btnrow" id="e_btns" role="group" aria-label="Method"><button data-k="als" aria-pressed="true">ALS</button><button data-k="sgd" aria-pressed="false">SGD</button></div>
+    <div class="tw"><table id="e_tab"></table></div>
+    <p id="e_msg" class="sub" style="margin:6px 0 0" aria-live="polite"></p>
+  </div>
+  <ul>
+    <li><b>ALS</b> gives both empty vectors all zeros, because only the penalty applies. Every prediction for user 100 is the overall average, 3.852, so there is <b>no ranking</b>.</li>
+    <li>Without the penalty there is nothing to solve: <code>Singular matrix</code>.</li>
+    <li><b>SGD</b> never visits them, so user 100 keeps exactly the <b>random</b> starting vector. Its predictions would be noise that looks like an opinion.</li>
+  </ul>
+  <div class="tw"><table><tr><th>Boundary case</th><th>Fallback until data arrives</th></tr><tr><td>new user, or one who never rates</td><td>popular recipes, facts about the user, or implicit signals such as watching</td></tr><tr><td>new item</td><td>content features (cuisine, ingredients), shown to a matching audience</td></tr></table></div>
+  <div class="callout"><b class="h">Mental map so far</b><b>Recommendation</b> can be posed as <b>matrix completion</b>, which can be solved by <b>matrix factorisation</b>, which is trained with <b>SGD or ALS</b>.</div>
+  <div class="card quiz" data-q="1"></div>
+</section>
+
+<section id="pca">
+  <div class="kicker">6 · PCA, eigen decomposition and SVD</div>
+  <h2>The same idea with perpendicular factors</h2>
+  <p>You have met <b>PCA</b>. It is closely tied to matrix factorisation. To see how, we need a <b>complete</b> data matrix: one row per user, with their share of watching in each cuisine and four habit columns (recipes shown, finish rate, like rate, dislike rate), standardised. X has 799 users (all except the empty user 100) and d = 10 standardised features. Here <i>d</i> means the number of columns of the data.</p>
+  <h3>The covariance matrix and eigen decomposition</h3>
+  <p>PCA starts from the <b>covariance matrix</b>, which is d × d, square and symmetric:</p>
+  <div class="eq">S = X<sup>T</sup> X / (n − 1)</div>
+  <p><b>Eigen decomposition</b>, an idea from linear algebra that is older than PCA, writes such a matrix as three factors:</p>
+  <div class="eq">S = W Λ W<sup>T</sup></div>
+  <ul><li><b>W</b>: its <b>columns</b> are the d eigenvectors w<sub>1</sub>, …, w<sub>d</sub>;</li><li><b>Λ</b>: a <b>diagonal</b> matrix holding the eigenvalues, zero elsewhere, ordered λ<sub>1</sub> ≥ λ<sub>2</sub> ≥ … ≥ λ<sub>d</sub> ≥ 0;</li><li><b>W<sup>T</sup></b>: the transpose, so its <b>rows</b> are the eigenvectors.</li></ul>
+  <div class="card viz"><span class="tag">Visualizer · the eigenvalues of S</span>
+    <div id="p_eig"></div>
+    <div class="kpi" id="p_kpi"></div>
+    <p class="sub" style="margin:6px 0 0">S is 10 by 10 and symmetric. The three factors rebuild it exactly, and WᵀW = I: the eigenvectors are perpendicular and of length 1. The last eigenvalue is <b>0</b> because the six cuisine shares always add to 1, so one column carries nothing new. The variances that PCA reports <b>are</b> the eigenvalues. This is what happens inside PCA: decompose the covariance matrix. (Libraries often reach the same result through SVD, which is numerically steadier.) Writing T = XW gives X = TWᵀ: the data matrix as a product of two matrices.</p>
+  </div>
+  <h3>Is PCA different from matrix factorisation?</h3>
+  <p><b>PCA is a special kind of matrix factorisation.</b> In Section 4 we did not care what B and C looked like, as long as their product matched the data. PCA adds <b>constraints</b>: the columns of W (the eigenvectors) are perpendicular to each other, so the rows of Wᵀ are too; and Λ is diagonal. One limit of eigen decomposition is that it works on a <b>square</b> matrix, which is why PCA goes through S. <b>Singular Value Decomposition</b> factorises the rectangular data matrix itself.</p>
+  <h3>Singular Value Decomposition</h3>
+  <p>Assume more data points than features, n &gt; d:</p>
+  <div class="eq">X<sub>n×d</sub> = U<sub>n×n</sub> Σ<sub>n×d</sub> V<sup>T</sup><sub>d×d</sub></div>
+  <div class="tw"><table><tr><th>Factor</th><th>What it holds</th></tr>
+    <tr><td>Σ</td><td>a <b>rectangular</b> diagonal matrix with the d <b>singular values</b> σ<sub>1</sub> ≥ σ<sub>2</sub> ≥ … ≥ σ<sub>d</sub> ≥ 0</td></tr>
+    <tr><td>U</td><td><b>left singular vectors</b>: a square matrix of the eigenvectors of XXᵀ in its columns (XXᵀ is <b>not</b> the covariance matrix)</td></tr>
+    <tr><td>V</td><td><b>right singular vectors</b>: a square matrix of the eigenvectors of XᵀX, and so of the covariance matrix; it appears transposed, so they lie along the rows of Vᵀ</td></tr></table></div>
+  <p>Eigenvalues and eigenvectors are defined only for <b>square</b> matrices. Singular values and singular vectors exist for <b>rectangular</b> ones too. The two are linked, without proof here:</p>
+  <div class="eq">λ<sub>i</sub> = σ<sub>i</sub>² / (n − 1)</div>
+  <p>Every relation checks out on KitchenLoop's data. U is 799 by 799, Σ is 799 by 10 and Vᵀ is 10 by 10. V is the <b>same</b> as the W of PCA, apart from signs, which are arbitrary.</p>
+  <h3>Truncated SVD</h3>
+  <p>Keep only the k largest singular values, with their vectors: X ≈ U<sub>k</sub> Σ<sub>k</sub> V<sub>k</sub><sup>T</sup>. It is like summarising a film in k sentences. You keep the biggest plot points first, and every extra sentence adds a smaller detail.</p>
+  <div class="card viz"><span class="tag">Visualizer · how many singular values to keep</span>
+    <div class="btnrow" id="t_btns" role="group" aria-label="k"></div>
+    <div class="kpi" id="t_kpi" aria-live="polite"></div>
+    <div id="t_chart"></div>
+    <p class="sub" style="margin:6px 0 0">With k = 4 we keep 77.8% of the total and the squared error is 1,774.014, exactly the sum of the squared singular values we dropped. No other rank 4 matrix gets closer to X. At k = 9 the error is already 0, because the tenth singular value is 0. The 799 by 4 table U<sub>k</sub>Σ<sub>k</sub> is a compact set of <b>new features</b> for each user, which makes truncated SVD a powerful feature engineering tool.</p>
+  </div>
+  <div class="faq"><b>Our rating matrix A is rectangular. Why not simply run truncated SVD on it?</b><br>SVD needs every cell to have a value, so we would first have to invent values for the blanks. Let us try exactly that and see what the invented values cost.</div>
+  <div class="card viz"><span class="tag">Visualizer · what invented values cost (4 factors, validation RMSE)</span>
+    <div id="x_chart"></div>
+    <p class="sub" style="margin:6px 0 0">Filling blanks with 0 tells SVD that 88% of all ratings are zero stars, and it believes us. Better fills help, but fitting <b>only the observed cells</b> is far better.</p>
+  </div>
+  <div class="callout"><b class="h">Important</b>Many recommender libraries call the method of Section 4 "SVD". It is not the classical SVD above: it skips the blanks and has no perpendicular factors.</div>
+  <details><summary>Practice · Fill, factorise, repeat</summary><div class="dbody">
+    <p>SVD needed invented values in the blanks, and the quality of the invention mattered. What if each round fills the blanks with the previous round's predictions?</p>
+    <ol><li>Prompt an AI assistant: "I have a rating matrix with a boolean mask of observed training cells. Write NumPy code for iterative SVD imputation: fill blanks with the item average, take a rank 4 truncated SVD, copy its predictions into the blank cells only, and repeat for 50 rounds, printing validation RMSE each round."</li>
+    <li><b>Verify, do not trust:</b> round 1 must reproduce the notebook's 0.794. Check after every round that the observed training cells are unchanged.</li>
+    <li><b>Integrate:</b> plot validation RMSE against the round and compare the end value with ALS at 0.632.</li></ol>
+    <p style="margin:0"><b>Reflect:</b> why does repeating the fill help or fail to help? Which method would you rather run on 87.9% empty data with millions of rows, and why?</p></div></details>
+  <div class="card quiz" data-q="2"></div>
+</section>
+
+<section id="km">
+  <div class="kicker">7 · K-Means and GMM</div>
+  <h2>Clustering as matrix factorisation</h2>
+  <p>Clustering is also a special case of matrix factorisation. <b>K-Means</b> has data points x<sub>i</sub> and no labels. It looks for k centroids C<sub>j</sub> that minimise the distances inside each cluster, where S<sub>j</sub> is the set of points in cluster j:</p>
+  <div class="eq">min Σ<sub>j=1..k</sub> Σ<sub>x<sub>i</sub>∈S<sub>j</sub></sub> ‖ x<sub>i</sub> − C<sub>j</sub> ‖²</div>
+  <p>Define the <b>cluster assignment matrix</b> Z, of size n × k: Z<sub>ij</sub> = 1 if x<sub>i</sub> ∈ S<sub>j</sub>, else 0. The same objective becomes Σ<sub>i</sub> Σ<sub>j</sub> Z<sub>ij</sub> ‖x<sub>i</sub> − C<sub>j</sub>‖², since a distance counts only when Z<sub>ij</sub> = 1. Two constraints make this valid: each Z<sub>ij</sub> is 0 or 1; and each point belongs to exactly one cluster, Σ<sub>j</sub> Z<sub>ij</sub> = 1. Stack the points as rows of X (n × d) and the centroids as <b>columns</b> of C (d × k). With some matrix algebra, which we skip, the objective is</p>
+  <div class="eq">min<sub>C,Z</sub> ‖ X<sub>n×d</sub> − Z<sub>n×k</sub> C<sup>T</sup><sub>k×d</sub> ‖<sub>F</sub>²</div>
+  <h3>The Frobenius norm</h3>
+  <p>The squared length of a vector is the sum of its squared entries. For a matrix, the same idea gives the <b>Frobenius norm</b>:</p>
+  <div class="eq">‖X‖<sub>F</sub> = √( Σ<sub>i</sub> Σ<sub>j</sub> X<sub>ij</sub>² ) &nbsp;&nbsp; ‖X‖<sub>F</sub>² = Σ<sub>i</sub> Σ<sub>j</sub> X<sub>ij</sub>²</div>
+  <div class="card viz"><span class="tag">Visualizer · Frobenius norm calculator</span>
+    <div class="ctrl"><div><label for="r_1">Entry 1</label><input id="r_1" type="number" value="1"></div><div><label for="r_2">Entry 2</label><input id="r_2" type="number" value="2"></div><div><label for="r_3">Entry 3</label><input id="r_3" type="number" value="3"></div><div><label for="r_4">Entry 4</label><input id="r_4" type="number" value="4"></div></div>
+    <div class="kpi" id="r_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">For the entries 1, 2, 3, 4 the sum of squares is 30. That is the <b>squared</b> Frobenius norm. The norm itself is its square root, 5.4772. Keep the two apart.</p>
+  </div>
+  <p>On the KitchenLoop users with K = 4: Z is 799 by 4 with a single 1 in each row, and C is 10 by 4. The squared Frobenius error ‖X − ZCᵀ‖<sub>F</sub>² is <b>4,936.91</b>, exactly the inertia that K-Means reports. So K-Means factorises X into an <b>assignment matrix</b> and a <b>centroid matrix</b>. The centroids are readable, in standard deviations from the average user:</p>
+  <div class="card viz"><span class="tag">Visualizer · the four centroids</span>
+    <div class="btnrow" id="k_btns" role="group" aria-label="Cluster"></div>
+    <div id="k_chart"></div>
+    <div class="tw" style="margin-top:8px"><table id="k_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Cluster 0 stands out for Baking and Italian; cluster 1 for low finishing and liking and high disliking; cluster 2 for South Indian and Healthy; cluster 3 for Chinese.</p>
+  </div>
+  <h3>Gaussian Mixture Model: soft assignment</h3>
+  <p>A GMM is clustering with <b>soft</b> assignment. The constraint that Z<sub>ij</sub> be 0 or 1 is dropped, so 0 ≤ Z<sub>ij</sub> ≤ 1. The second constraint stays: Σ<sub>j</sub> Z<sub>ij</sub> = 1. Each user now has a share in every cluster, and the shares add to 1. For 290 users no single cluster reaches 0.9.</p>
+  <div class="card viz"><span class="tag">Visualizer · three rules, three errors</span>
+    <div id="g2_chart"></div>
+    <div class="tw" style="margin-top:8px"><table id="g2_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">The unconstrained factorisation fits best, because rules cost accuracy and buy meaning.</p>
+  </div>
+  <div class="callout note"><b class="h">Note</b>A GMM can be viewed as a soft factorisation X ≈ ZCᵀ, but it is trained to maximise likelihood, not to minimise this error. That is why its error here can exceed that of K-Means.</div>
+  <div class="callout"><b class="h">Take-away</b>Matrix factorisation links to matrix completion and recommendation, to PCA and SVD, to K-Means (hard assignment) and to GMM (soft assignment).</div>
+</section>
+
+<section id="d">
+  <div class="kicker">8 · Choosing d</div>
+  <h2>Choosing d and reading the factors</h2>
+  <p>Back to ratings. Like k in clustering, <i>d</i> is a <b>hyperparameter</b>: training optimises B<sub>i</sub> and C<sub>j</sub>, not <i>d</i>. It must satisfy 0 &lt; d ≤ min(n, m), and in practice it is far smaller. As d grows, the loss on the training cells falls, because longer vectors carry more parameters and can match the observed values more closely. So training error cannot choose d.</p>
+  <div class="card viz"><span class="tag">Visualizer · RMSE against d (ALS)</span>
+    <div class="btnrow" id="d_btns" role="group" aria-label="View"><button data-k="both" aria-pressed="true">Train and validation</button><button data-k="train" aria-pressed="false">Training only (the elbow view)</button></div>
+    <div id="d_chart"></div><div id="d_lg"></div>
+    <div class="tw" style="margin-top:8px"><table id="d_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0"><b>The elbow method</b> looks only at the training curve and picks the bend. It is used in places, but here the training error keeps falling after the bend, and it is tempting to take a larger d. That risks <b>overfitting</b>. <b>Held-out validation</b> is better. This is not clustering: we have true ratings, so we can train on some observed cells and score on others. Validation error falls until d = 4 and then gets <b>worse</b>: it climbs to 0.827 at d = 20 and stays far above 0.632 at d = 30.</p>
+  </div>
+  <div class="card viz"><span class="tag">Visualizer · the test set, opened once</span>
+    <div class="kpi" id="d_test"></div>
+    <p class="sub" style="margin:6px 0 0">We choose d = 4 on validation and only then open the test set: <b>0.640</b> against <b>0.868</b> for the recipe average. The simulation used four hidden taste factors, and validation found that number.</p>
+  </div>
+  <h3>What do the factors mean?</h3>
+  <p>The model was never told what any column stands for. Do not read a story into column two. Rotate every user and item vector by the same random rotation Q (QQᵀ = I):</p>
+  <div class="card viz"><span class="tag">Visualizer · rotate the factors</span>
+    <div class="btnrow" id="q_btns" role="group" aria-label="Vector"><button data-k="0" aria-pressed="true">Original</button><button data-k="1" aria-pressed="false">Rotated</button></div>
+    <div class="kpi" id="q_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">User 1's four numbers change completely, yet no prediction moves by more than about 10<sup>−15</sup>. So <b>a single dimension has no fixed meaning</b>: infinitely many sets of numbers give the same product.</p>
+  </div>
+  <p>What does carry meaning is <b>closeness</b> between vectors.</p>
+  <div class="card viz"><span class="tag">Visualizer · nearest recipes in factor space</span>
+    <div class="btnrow" id="n_btns" role="group" aria-label="Recipe"></div>
+    <div class="tw"><table id="n_tab"></table></div>
+    <div class="kpi" id="n_kpi" style="margin-top:10px"></div>
+    <p class="sub" style="margin:6px 0 0">Across all recipes with ratings, <b>65%</b> of the five nearest neighbours share the cuisine, against about 17% by chance. The factorisation never saw the cuisine column.</p>
+  </div>
+  <h3>Seeing d dimensions in two</h3>
+  <p>We cannot plot four dimensions. <b>t-SNE</b> and <b>UMAP</b> squeeze the vectors into two, keeping near points near, so that similar users and similar recipes can be seen and clustered. Colouring the dots by cuisine, a label added <b>after</b> the maps were made, dots of one colour tend to gather, most cleanly for recipes, while neighbouring tastes overlap.</p>
+  <div class="callout note"><b class="h">Note</b>The axes of these maps have no units or meaning, and distances between far groups should not be trusted. The exact picture can differ between machines.</div>
+  <div class="card quiz" data-q="3"></div>
+</section>
+
+<section id="nmf">
+  <div class="kicker">9 · NMF</div>
+  <h2>Non-Negative Matrix Factorization</h2>
+  <p>We factorise A ≈ BCᵀ as before, but sometimes we require entries of B and/or C to be <b>non-negative</b>: B<sub>ij</sub> ≥ 0 and/or C<sub>ij</sub> ≥ 0. This is <b>Non-Negative Matrix Factorization (NMF)</b>. In its usual form the data and both factors are non-negative.</p>
+  <h3>Why ask for this?</h3>
+  <p><b>1. Clustering.</b> In X ≈ ZCᵀ the assignment matrix Z holds 0s and 1s, so it carries a built-in constraint Z ≥ 0. There is no such rule for C: centroids may be negative, as ours were. A factorisation with only one non-negative factor is often called semi-NMF. In this sense clustering sits inside non-negative factorisation, which sits inside matrix factorisation:</p>
+  <div class="eq">MF ⊇ NMF (including its semi form) ⊇ K-Means</div>
+  <p><b>2. Images.</b> Pixels are stored as values from 0 to 255, often scaled to 0 to 1. They are never negative. Non-negative factors can then be read as <b>parts</b> that add up to a picture, the idea behind studying faces as combinations of basic faces (eigenfaces is the SVD and PCA version). You can build a thali by adding bowls. You cannot add minus half a bowl. When a thing is built only by adding, factors that only add are easy to read.</p>
+  <p>We make 300 tiny 8 × 8 pictures, each a mix of four simple shapes: a top band, a left band, a centre square and a bottom right corner.</p>
+  <div class="card viz"><span class="tag">Visualizer · four parts, three ways</span>
+    <div class="btnrow" id="m_btns" role="group" aria-label="Parts"><button data-k="parts" aria-pressed="true">True parts</button><button data-k="nmf" aria-pressed="false">NMF parts</button><button data-k="svd" aria-pressed="false">SVD components</button></div>
+    <div id="m_grid" class="pgrid" role="img" aria-label="Four 8 by 8 pixel maps"></div>
+    <div class="ct" style="margin-top:12px">Eight of the 300 pictures</div><div id="m_img" class="pgrid"></div>
+    <div class="kpi" id="m_kpi" style="margin-top:10px"></div>
+    <p class="sub" style="margin:6px 0 0">Red is positive, white is zero and blue is negative. Both factorisations rebuild the pictures almost equally well, with squared errors of 4.57 (NMF) and 4.56 (SVD). But look at the pieces: <b>NMF</b> returns the four true shapes, in a different order, using only zero and positive values; <b>SVD</b> returns mixtures of shapes, with 125 of 256 pixel values clearly negative. Non-negativity bought <b>interpretability</b> for almost nothing here. Real data is rarely this tidy.</p>
+  </div>
+  <div class="callout"><b class="h">Important</b>NMF is not always needed. In a recommender we usually do not care what B<sub>i</sub> or C<sub>j</sub> look like, only that their product approximates the ratings.</div>
+  <div class="faq"><b>When might a recommender team still want non-negative factors?</b><br>When they want to explain a user as a mix of readable taste groups, where negative amounts would be hard to interpret.</div>
+</section>
+
+<section id="sig">
+  <div class="kicker">10 · Several signals</div>
+  <h2>Combining liked, watched and disliked matrices</h2>
+  <p>Ishaan has <b>three</b> matrices of size n × m: <b>L</b>, recipes the user <b>liked</b>; <b>W</b>, recipes the user <b>watched</b> more than 50% of; and <b>D</b>, recipes the user <b>disliked</b>. How should one recommender use all three? Video platforms such as YouTube face this every day. A like, a long watch and a dislike all say something, but they do not say the same thing.</p>
+  <p>Here a 0 means <b>no signal recorded</b>, and for counts of actions we do treat it as 0. If we fitted only the cells equal to 1, the model could predict 1 everywhere and be perfect. So we factorise the full matrices with truncated SVD. We hide 20% of the user and recipe pairs, removing all their signals from all three matrices. The test: among the 10 recipes recommended to a user (never ones already shown), is there at least one they later <b>liked</b>? We also count how many later <b>disliked</b> recipes slip into the lists, per 100 lists.</p>
+  <div class="card viz"><span class="tag">Visualizer · the three matrices</span>
+    <div class="kpi" id="g3_kpi"></div>
+  </div>
+  <h3>Three ideas</h3>
+  <div class="tw"><table><tr><th>Idea</th><th>Plan</th></tr>
+    <tr><td>1</td><td>simply <b>add</b> the three matrices, then factorise</td></tr>
+    <tr><td>2</td><td>add them with <b>weights</b> by effect: A = α<sub>1</sub>L + α<sub>2</sub>W + α<sub>3</sub>D, for example α<sub>1</sub> = 1, α<sub>2</sub> = 0.1, α<sub>3</sub> = −1</td></tr>
+    <tr><td>3</td><td>factorise each matrix <b>separately</b>, then combine what each says</td></tr></table></div>
+  <div class="card viz"><span class="tag">Visualizer · hit rate and disliked recipes</span>
+    <div class="ctrl"><div><label for="y_m">Show</label><select id="y_m"><option value="0">Hit rate (higher is better)</option><option value="1">Disliked recipes per 100 lists (lower is better)</option></select></div></div>
+    <div id="y_chart"></div>
+    <div class="tw" style="margin-top:8px"><table id="y_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">763 users were judged. <b>Idea 1</b> adds a dislike as if it were a like. Likes and dislikes are opposite signals, and the lists carry more disliked recipes (4.2 against 2.9). <b>Idea 2</b> is valid and does best here; the challenge is finding the weights. <b>Idea 3</b> gives separate vectors u<sup>L</sup>, u<sup>W</sup>, u<sup>D</sup> and v<sup>L</sup>, v<sup>W</sup>, v<sup>D</sup>. They can be used to find similar users and items by cosine similarity, favouring what a user tends to like, avoiding what they tend to dislike, and giving watching less weight than liking. Our simple score combination did not beat liked only.</p>
+  </div>
+  <div class="callout note"><b class="h">Note</b>The gains over liked only are small, and the weights were compared on the same hidden pairs. Treat 0.733 as optimistic until the practice task below checks it.</div>
+  <h3>Completion or cosine similarity?</h3>
+  <p>In L, an empty cell for user u and recipe v is completed as u<sup>T</sup>v. If both vectors have <b>length 1</b>, that dot product <b>is</b> the cosine similarity.</p>
+  <div class="card viz"><span class="tag">Visualizer · user 25 and recipe 10</span>
+    <div class="kpi" id="c_kpi"></div>
+    <p class="sub" style="margin:6px 0 0">The cell of L was empty, so matrix completion fills it with uᵀv, here 0.0061. After scaling both vectors to length 1, the dot product is 0.0793, <b>equal</b> to the cosine similarity. The two routes use the same user and item profiles; cosine ignores the vector lengths, so on raw vectors their rankings can differ.</p>
+  </div>
+  <details><summary>Practice · Tune the weights fairly</summary><div class="dbody">
+    <p>We compared two sets of weights on the hidden pairs. That flatters the winner.</p>
+    <ol><li>Prompt an AI assistant: "I have liked, watched and disliked matrices built from training pairs, and a function that factorises a matrix with a rank 4 truncated SVD and scores hit rate at 10. Write code that carves a validation set out of the training pairs, removes those pairs from all three matrices, and searches watched weights 0, 0.1, 0.3, 0.5, 1 and disliked weights 0, -0.5, -1, -2."</li>
+    <li><b>Verify, do not trust:</b> on the notebook's own split, weights 1, 0.1 and −1 must give hit rate 0.717 and 2.9 disliked per 100 lists. Confirm that no hidden test pair appears in any matrix used during the search.</li>
+    <li><b>Integrate:</b> pick the weights on validation, then report their test result once.</li></ol>
+    <p style="margin:0"><b>Reflect:</b> did validation choose 0.5 for watching? Which would you trade first: a little hit rate, or a few disliked recipes?</p></div></details>
+  <div class="card quiz" data-q="4"></div>
+</section>
+
+<section id="recap">
+  <div class="kicker">Recap</div>
+  <h2>Key takeaways</h2>
+  <ul>
+    <li><b>Matrix factorisation</b> writes A ≈ BCᵀ. A cell is the dot product of a user vector and an item vector: the <b>interaction model</b>.</li>
+    <li>It performs <b>matrix completion</b>: learn from observed cells, then fill the blanks.</li>
+    <li>The loss covers <b>observed cells only</b>, with a penalty on large values. Train with <b>SGD</b> or <b>ALS</b>, which alternates exact least squares solves.</li>
+    <li>An <b>empty row or column</b> cannot be learned. Plan a fallback.</li>
+    <li><b>PCA</b> is factorisation with perpendicular factors. <b>Eigen decomposition</b> needs a square matrix; <b>SVD</b> works on any rectangle, and <b>truncated SVD</b> keeps the strongest k parts.</li>
+    <li><b>K-Means</b> is ‖X − ZCᵀ‖<sub>F</sub>² with a one-hot Z; <b>GMM</b> softens Z.</li>
+    <li>Choose <b>d</b> on held-out cells, not by the elbow of the training curve. Single factors have no fixed meaning; <b>t-SNE</b> and <b>UMAP</b> help us look.</li>
+    <li><b>NMF</b> keeps factors non-negative, which can make parts readable.</li>
+    <li>Combine signals with <b>weights</b> or separate factorisations, never by blindly adding opposites.</li>
+  </ul>
+  <h3>Common mistakes</h3>
+  <div class="grid2">
+    <div class="mini">Filling blank ratings with 0 and running SVD.</div><div class="mini">Calling the squared Frobenius norm the norm.</div>
+    <div class="mini">Choosing d from training error.</div><div class="mini">Reading a meaning into one dimension of an embedding.</div>
+    <div class="mini">Expecting factorisation to handle a user or item with no data.</div><div class="mini">Adding dislikes to likes.</div>
+    <div class="mini">Letting hidden test pairs leak into any signal matrix.</div>
+  </div>
+  <div class="callout" style="margin-top:22px"><b class="h">Closing the KitchenLoop story</b>Ishaan can now fill his table. A factorisation with <b>d = 4</b> predicts hidden ratings with a test RMSE of <b>0.640</b>, against 0.868 for the recipe average. For the home screen he will use a <b>weighted</b> mix of liked, watched and disliked signals, with dislikes counted against a recipe and the final weights tuned on validation before launch. User 100 and recipe 50 get a <b>fallback</b> until their first ratings arrive, because no factorisation can speak for an empty row or column. The non-negative factorisation stays in the toolbox for the days when someone asks him to explain a taste group. That closes the KitchenLoop story.<br><br>One question stays open for him: a smaller error on hidden stars is encouraging, but does it mean people will cook what the app suggests? Every number today came from old data. The next step in any recommender is to find out how its lists behave with real people.</div>
+</section>
+</main>
+
+<footer>Time Series &amp; Recommender System: Class 10 (Post-Read)</footer>
+
+<script>
+(function(){
+"use strict";
+const D={"shape": [29070, 240000, 300, 29070, 52846], "split": [23256, 2907, 2907, 3.8520381836945305], "pairs": [44850, 7.0, 0.30274247491638795], "base": [0.8977370607700987, 0.8459921583425203, 0.846145102623643], "toyvec": [-0.002888080709206473, 4400], "randrmse": 0.9087608708272541, "sgdstep": [[0, -0.8520381836945305, 0.42, -1.2720381836945305], [1, -0.8520381836945305, -0.12178263194984142, -0.7302555517446891], [2, -0.8520381836945305, -0.3837246323448138, -0.46831355134971675], [3, -0.8520381836945305, -0.5784098939143977, -0.27362828978013287], [4, -0.8520381836945305, -0.7114934437732049, -0.14054473992132566]], "sgd": [[0.9071306167345957, 0.8977796587151711], [0.9056913466656238, 0.897427514432201], [0.9034059487944969, 0.8964044977207317], [0.8983631150566022, 0.8934305834238133], [0.8863474863396432, 0.8853158669571468], [0.8618659052695253, 0.8680489152370096], [0.8276538418927403, 0.8438410132847667], [0.7959013041219593, 0.8222893731299198], [0.7701926864928338, 0.8051610421890215], [0.7474746906756544, 0.7906227688689883], [0.7274339036565758, 0.7774052585297783], [0.7099951837327039, 0.7660139237072195], [0.6941767394441876, 0.755784213183259], [0.67992717487975, 0.7465274059240505], [0.666795624312736, 0.737886782956353], [0.6555511244860948, 0.7297725429993822], [0.6457320178441732, 0.7232596887153911], [0.6372089458286179, 0.7164935548833228], [0.6294345716512895, 0.7106642633567325], [0.6237807733779986, 0.7048342093059816], [0.6186756478692155, 0.6999559405916653], [0.6140556619182501, 0.6967468503540649], [0.6099764172325663, 0.6928997335537971], [0.6057288432684371, 0.6887742960472274], [0.6022316017502621, 0.6856289872855215], [0.5994795763155794, 0.6829946061454941], [0.5965754661565598, 0.6800444454934439], [0.5942196896274994, 0.677784000665439], [0.5911708373831384, 0.6746980080319895], [0.5890340214089949, 0.6723161175690318], [0.585622453509959, 0.6691929721995472], [0.5835725381306236, 0.6674982435740976], [0.5812378049371978, 0.6648414786477004], [0.5779992357715629, 0.6623810566828224], [0.5757173106071151, 0.6602067639425679], [0.5731505555816127, 0.6579712608991092], [0.5701789268692156, 0.6562934138715357], [0.569743665474363, 0.654140541826056], [0.567152973803312, 0.6520995743368692], [0.5654681225819064, 0.6511502946662371]], "half": [174, [1.4371813484814127, -0.5901303079049325, -0.4963575849708113, 0.6705351483343643], 0.5532200494437508, 0.5203559770936631], "als": [[0.8013285125088816, 0.9179102214603091], [0.6763485266441143, 0.8226677239099813], [0.605136649725052, 0.7423601116849845], [0.5606335273682036, 0.6885189744284259], [0.5337880171572756, 0.656108154173776], [0.5231631735154829, 0.6410967817591345], [0.520342490157705, 0.6360255239465237], [0.5196426277500955, 0.6339898207089807], [0.5194579168336785, 0.6330642126359721], [0.5194152312668382, 0.6326000606219464], [0.5194145321446135, 0.6323532048356918], [0.519425757646019, 0.632216609713408], [0.5194392483029028, 0.6321387497076406], [0.5194518905861368, 0.6320932960568657], [0.5194628069678566, 0.6320662228245578]], "third": 4.152254228318447, "mystery": [[88, "Street-Style Masala Dosa", 4.464964774737178, 5, 4.40650406504065, 34, 123], [418, "Street-Style Chow Mein", 4.991557134745975, 5, 4.170731707317073, 32, 82], [475, "Spicy Paneer Tikka", 4.8378816123318344, 4, 4.042735042735043, 21, 117]], "boundary": [[0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [3.8520381836945305, 3.8520381836945305, 3.8520381836945305, 3.8520381836945305, 3.8520381836945305], [0.07601330853758538, 0.022921137411506844, 0.05300647056014667, -0.07046732628698825], [0.07601330853758538, 0.022921137411506844, 0.05300647056014667, -0.07046732628698825], 3.8520381836945305], "eig": [[2.744472989380434, 2.3533999398501955, 1.5892793233132547, 1.1023043641091548, 0.9606794394933041, 0.39939630294345113, 0.3105836670298553, 0.2900790862222959, 0.26233621597885975, 6.297881833582659e-16], ["Baking", "Chinese", "Healthy", "Italian", "North Indian", "South Indian", "shown", "finish_rate", "like_rate", "dislike_rate"], 799, 10], "trunc": [[1, 5799.910554474414, 5799.910554474411, 0.2741038104537654], [2, 3921.897402473958, 3921.897402473955, 0.5091492612673395], [4, 1774.013619910877, 1774.0136199108774, 0.7779707609623431], [6, 688.6731774463465, 688.673177446347, 0.9138081129604071], [9, 9.075722868677296e-27, 7.872736915547154e-29, 1.0]], "sigma": [46.79839148438314, 43.33604910464791, 35.612426202155525, 29.65870669060106, 27.687943092899772, 17.852681864327117, 15.743118061229948, 15.214569031207963, 14.468735271305851, 8.872844479391687e-15], "fills": [["blanks filled with 0", 2.874085220364254], ["blanks filled with overall average", 0.829231541218312], ["blanks filled with recipe average", 0.7938546237175402]], "fro": [30.0, 5.477225575051661], "km": [4936.913514454049, 4936.913514454049], "prof": {"cols": ["Baking", "Chinese", "Healthy", "Italian", "North Indian", "South Indian", "shown", "finish_rate", "like_rate", "dislike_rate"], "users": [172, 215, 224, 188], "cent": [[1.33, -0.38, -0.53, 1.17, -0.83, -0.84, -0.0, 0.21, 0.19, -0.2], [-0.09, -0.02, -0.17, -0.12, 0.33, 0.08, 0.3, -1.01, -1.1, 0.95], [-0.56, -0.58, 0.97, -0.95, 0.02, 1.05, -0.05, 0.37, 0.5, -0.4], [-0.45, 1.05, -0.48, 0.2, 0.36, -0.58, -0.29, 0.52, 0.49, -0.42]]}, "gmm": [290, 5423.717031832493, [[0.0, 0.07, 0.0, 0.93], [0.976, 0.0, 0.024, 0.0], [0.0, 0.998, 0.0, 0.002], [0.176, 0.629, 0.192, 0.003]]], "sweep": [[1, 0.7898324053903271, 0.8141240346959183], [2, 0.6891052618825483, 0.7465128591566336], [3, 0.5904908247765642, 0.6833522418713022], [4, 0.5194628069678566, 0.6320662228245578], [5, 0.48636644324711575, 0.6355699295878282], [6, 0.4581877084991792, 0.6453878855514018], [8, 0.41313752936404086, 0.6784765046861541], [10, 0.3705263166017385, 0.7236838890180451], [15, 0.28077287392091005, 0.7899442380603899], [20, 0.2095872539303061, 0.8271010927988699], [30, 0.1334368798087532, 0.8086124486107418]], "test": [4, 0.6404805078998043, 0.8682523820072326], "rot": [[0.45031415559973764, -0.07145282006097722, 0.673037565863217, 0.3362358763938351], [-0.1455159156738677, -0.40135084519126, -0.7616727307398319, -0.10733006318254995], 1.7763568394002505e-15], "near": [["Street-Style Banana Bread [Baking]", ["One-Pot Brownies [Baking]", "Street-Style Brownies [Baking]", "One-Pot Shortbread [Baking]", "One-Pot Oat Cookies [Baking]", "Classic Carrot Cake [Baking]"]], ["Street-Style Butter Chicken [North Indian]", ["Home-Style Paneer Tikka [North Indian]", "One-Pot Chilli Paneer [Chinese]", "Street-Style Paneer Tikka [North Indian]", "One-Pot Malai Kofta [North Indian]", "Home-Style Aloo Paratha [North Indian]"]]], "same": [0.6501672240802676, 0.16667598796434044], "nmf": [4.571323727316869, 4.563685241537772, 125, 0.0, 0.0], "parts": [[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0]], "nmfparts": [[1.3270111288772417, 1.327892321176709, 0.016146020002395796, 0.00035255933561687415, 0.00011466270350142138, 0.0, 0.004595752793104291, 0.004508312418410594, 1.3328126553347897, 1.3215825446647451, 0.01130849129924713, 0.0, 0.019142872491098775, 0.0, 0.006190118366091107, 0.017112368601489524, 1.3389498353452398, 1.3203316284405167, 0.013481292553226183, 0.019177818601421814, 0.0127168592707895, 0.012581065407765109, 0.018817609290647817, 0.018273733583876278, 1.3278154189759261, 1.3158283450768857, 0.01577327551939835, 0.004927873779123211, 0.013482585544935428, 0.008156873414509852, 0.007608197554168788, 0.018768991755330394, 1.3174234957646977, 1.3235765070265815, 0.022121654593934118, 0.008741323361842634, 0.017711346855380103, 0.013315084906579894, 0.005620695979970719, 0.00867670313023752, 1.3215400953139191, 1.3297975920316336, 0.011910992491560557, 0.0060984311813248385, 0.005920338096273273, 0.0, 0.0139653884841406, 0.0, 1.3319045863281362, 1.3141533638684932, 0.008518747295475715, 0.014269219373341146, 0.015093688263955666, 0.014184444961534965, 0.007748596091381, 0.015419108661172668, 1.329251976033409, 1.33535792379777, 0.013956986110062413, 0.01897793296164979, 0.014640411540255933, 0.006038859941645542, 0.013563124565619207, 0.006782655632004747], [0.004758615825938258, 0.009788762944235956, 0.015649929440145784, 0.015246523048523902, 0.005008616015020141, 0.02140935910704103, 0.0, 0.007246579174033949, 0.0, 0.00908560912987416, 0.0, 0.00947724387968319, 6.42605066390145e-05, 0.003338495751522891, 0.0, 0.0037079410643585347, 0.003420744348831314, 0.0022442948614467945, 0.014127180404861758, 0.014289578419517253, 0.01188754269404901, 0.02044891762197607, 0.015005752057097407, 0.008860708317156112, 0.016350747761709666, 0.004664652913308333, 0.011366493562161751, 1.3467478171619611, 1.342084131805851, 1.3438307505083325, 0.013916557430560082, 0.01885919533977503, 0.0, 0.023311592310072283, 0.017221651114700913, 1.3493116675240904, 1.3386304975426093, 1.3314904031299872, 0.026635921879812167, 0.018813388821181932, 0.007059142737171604, 0.014724267132743132, 0.013636671267069486, 1.3516608077302479, 1.337953030798936, 1.3514819557727233, 0.0, 0.009584961540643986, 0.0002610431747080062, 0.006153801456602361, 0.011462209466303712, 0.010292966322517152, 0.01116038771729326, 0.0, 0.009561369636132034, 0.019163819983783494, 0.007592054365111149, 0.0025092861401148406, 0.008944180164398009, 0.007955677871027364, 0.01785810228741272, 0.01150091086595794, 0.003193758614335753, 0.009251268678304211], [0.9908404243112368, 0.9968909219287861, 0.9723223982829438, 0.9884968352730209, 0.9972664800600438, 0.9862947783790433, 0.9927565676037723, 0.9956181731148921, 0.9871769276018583, 0.9967062532734003, 0.9958005936486332, 0.9872917913438323, 0.9916032833866982, 0.9844838988319237, 0.9981054379943026, 0.9785108974930976, 0.004666660533024309, 0.0, 0.006630954031388274, 0.0036843521426571718, 0.009014959636599621, 0.011435923873261651, 0.005089861253943695, 0.016579851996856503, 0.003754841019839862, 0.011491260393095051, 0.006236357085816317, 0.0, 0.005751245557252018, 0.004945965235039439, 0.01269096417451972, 0.008000867961232292, 0.010660084287475658, 0.0, 0.0012503389715883201, 0.00425042751123085, 0.0, 0.0, 0.009044996385474924, 0.0034462348988688204, 0.006923038712590919, 0.017323586324458788, 0.004477058792624702, 0.011020684336595865, 0.008989534524237423, 0.004079524103929017, 0.006981067495034387, 0.00730560949606668, 0.0, 0.01428879258804007, 0.011988363324598248, 0.012144153429142716, 0.00874367931544793, 0.001081746489112977, 0.0, 0.0, 0.0033874884531502397, 0.0, 0.015959068194573076, 0.008054576663314996, 0.013537377771347977, 0.0016558665042831402, 0.0033756613333325337, 0.0006107976283772446], [0.007267622874735977, 0.019283608381343516, 0.0, 0.0077906163491195096, 0.008500362452806064, 0.003675971516898511, 0.0014964714519277685, 0.011828784967137776, 0.014527103681055425, 0.0, 0.0, 0.018587162485129524, 0.007743970637600835, 0.009074774587846083, 0.004007084564332453, 0.030632882643576703, 0.0, 0.026169021225768176, 0.008546628452424467, 0.013208400842505703, 0.015600280156578633, 0.01352757289376307, 0.016675576980223192, 0.011850880598294387, 0.0, 0.019844585877147606, 0.012225060722191402, 0.011203654798074036, 0.01348327219292985, 0.0021064438088398154, 0.024641726615557497, 0.01452639877010307, 0.009127394327860977, 0.0011159839868930886, 0.016121229428518846, 0.006911924855651367, 0.0, 0.006174127780184293, 0.010916197178310686, 0.01565154569069029, 0.013489036415653922, 0.0, 0.019349064612004318, 0.0032927305921697965, 0.011025257071243006, 1.265137674949414, 1.2617196972707783, 1.2703791497687025, 0.015616053969663297, 0.0027020149513468225, 0.02353439698608381, 0.019252068899409776, 0.012040047421090235, 1.2796179330118713, 1.2693770233931936, 1.2709575111188518, 0.017817237235176826, 0.021961872332142727, 0.00971126097383652, 0.0194644561596068, 0.008911477864318373, 1.264824167528694, 1.2740127253405569, 1.2753661810886174]], "svdparts": [[-0.27331889986399827, -0.2755778405377438, -0.1251553429743808, -0.12617823689022287, -0.12646861112953203, -0.12577763711294512, -0.1254011714550275, -0.12720961843782386, -0.27368034491353244, -0.2731842771936043, -0.12630669266721045, -0.12616094109121198, -0.1274068783834624, -0.12469991968427176, -0.1264687529169278, -0.12771710715955983, -0.14989136074244572, -0.14922691965642765, -0.004200776010532147, -0.004861269278282043, -0.00481072134005535, -0.005634197613590699, -0.005341807750238232, -0.0058229491533026015, -0.14968583918981848, -0.15000401950206876, -0.004480743883793244, -0.1123259060099804, -0.11387052506797064, -0.11238584020825998, -0.005613583729912277, -0.005841820806322788, -0.14871343297472267, -0.14932446587026682, -0.005363594171477167, -0.11321019061382608, -0.11208548798117238, -0.11153328635614942, -0.004853894736659852, -0.004236084415819713, -0.14974089598965457, -0.151488083233203, -0.0046019209508152605, -0.1136611178576949, -0.11289213485330632, -0.21547137181609158, -0.10607522746750823, -0.10590980732280092, -0.14963749045371189, -0.14888337737566174, -0.005334052557707646, -0.00554531628211995, -0.00468888917336614, -0.1067121904088836, -0.10575206646327269, -0.10771161447428051, -0.15055347416099782, -0.15069014712401435, -0.005095030867382282, -0.005380860006276799, -0.005534719682974376, -0.10576101878542535, -0.10688560701261195, -0.1063931385106521], [-0.15339332494812635, -0.15200624701803758, -0.1331381868054461, -0.13304305127666724, -0.1357806108521666, -0.13183583107805796, -0.13697820286003062, -0.13486193122192613, -0.15311724948396369, -0.15455607308087962, -0.1387609748736924, -0.13209774088076937, -0.13614904220737217, -0.13411725142812203, -0.1373285065000537, -0.1309730356460969, -0.019397263701191943, -0.013920985436355018, 0.0021655403324953603, 0.003080275678148231, 0.0023462327453567934, 0.003116298790575158, 0.003421614431799845, 0.0002907221009185073, -0.01634169202422255, -0.016607672416108974, 0.002188957617345845, 0.2147210744455392, 0.21302353154557915, 0.21211051221816762, 0.003314260372733242, 0.003372134318334238, -0.019595690303309588, -0.01395238198219171, 0.004190750680693464, 0.21364299927251515, 0.21075272055152636, 0.21186468324972216, 0.00420227043673929, 0.004266801764671972, -0.016429167200662856, -0.018412892614462814, 0.003709451555304908, 0.21268113646731798, 0.2117323484882272, 0.36633263456374077, 0.15055095861943896, 0.15394547360977995, -0.016423177499296355, -0.018792258435420553, 0.002884770638184201, 0.002074197206285051, 0.0018014139777528262, 0.15227578523453675, 0.15543551730601937, 0.1561209711475704, -0.015453288322268742, -0.015160278236155717, 0.00019054888923739768, 0.002229818028599532, 0.001833516734951734, 0.15397150400063297, 0.15341990289014454, 0.1550098566744326], [0.03196333290641609, 0.03001230476739856, -0.17216196090804994, -0.17883207660428135, -0.18018226966990025, -0.17991158905430613, -0.17799675414192245, -0.17949619235426587, 0.03323884390755739, 0.030557330077151588, -0.17709294265434708, -0.18067030508427048, -0.17593835347881073, -0.17824593292716198, -0.1789076741385656, -0.17561708349271302, 0.21233994527677402, 0.2087309226400152, -8.389130830786913e-05, 0.0010243022322307751, -0.0010528029328989968, -0.0016353377378982969, 0.00044392375083564955, -0.0011861853864283329, 0.20992643941813038, 0.20553861495920647, 0.0001815736143437954, -0.04109459323902316, -0.04110153650678103, -0.04104961519492705, -0.003220174587334667, -4.852385414618214e-05, 0.2071053676444474, 0.2100458156417476, 0.0016410038044275363, -0.04135086362255698, -0.037637303213869815, -0.03864218978042444, -0.0023131835262683448, -0.000915591683739984, 0.20764201796820198, 0.207798083667443, -0.0006795839842512124, -0.04279935702309518, -0.04257923257272697, -0.13262722900335736, -0.0871616800423457, -0.09152215331519006, 0.21060311751287594, 0.2059174335480734, -0.002806974656673266, -0.001585145056222971, -0.0003587566787690456, -0.0870039550518693, -0.0867795845074925, -0.08691186577072557, 0.20918312432114966, 0.21083821368603178, -0.001610490044905756, -3.9690654817513114e-05, -0.0012758210896132995, -0.08812474302281643, -0.0876200057074299, -0.08848398897544311], [-0.012139671665468019, -0.010682729522104258, -0.036376562885093666, -0.03292487408884903, -0.03130339483724076, -0.03494727760628619, -0.03154363816258391, -0.030868599930975356, -0.009257088561456761, -0.015164438451245536, -0.03050810494646329, -0.029775985620547965, -0.030145754993713927, -0.030530561975928388, -0.03131151438130012, -0.02560493172433464, 0.016897007730039677, 0.024376809649151527, -0.0006696403785474557, 0.00044960549115194594, 0.0011085643505475311, -0.0008885513041420246, 0.001013837332393931, 0.0006872315036106553, 0.01605088034019795, 0.021961046842209883, 0.0006126327195089161, -0.22917988681714757, -0.22805395020047958, -0.23077440962854656, 0.0024450398559666855, -0.0001969935767106425, 0.021954628745179366, 0.015490136265265832, 0.0006778694069632487, -0.23068309482780802, -0.23198027908251243, -0.22741477997562232, -0.0025095098130198438, 5.108073646092854e-05, 0.020467615228822185, 0.016080000909854744, 0.0017215392505556951, -0.23211240391049823, -0.2280707403380674, 0.03133774285431575, 0.26390234904082605, 0.2632401442783512, 0.02246327671612067, 0.018004092905292944, 0.002678568569405351, 0.002070659331205766, 0.0005279623992724703, 0.26946490780084614, 0.26379275054083506, 0.26230523308227155, 0.021495993784870604, 0.023495817131100296, 0.000175084101232373, 0.002714207790004764, -0.0014379395086001837, 0.2621266251872054, 0.2655243223656486, 0.2647697841154148]], "images": [[0.6194480565668871, 0.6188492704164273, 0.38623303922693913, 0.3909291499285317, 0.36327433266733533, 0.34324918470297033, 0.3899796468848821, 0.39345782940342455, 0.6306025355225154, 0.6378439604756553, 0.4183779939779606, 0.3670175524121041, 0.3799327235789863, 0.39658471019560926, 0.4376161178328252, 0.41658000835226, 0.24182716311599375, 0.21168346076504035, 0.0, 0.01577815766766479, 0.0, 0.0, 0.0, 0.03185824178245616, 0.2123452738168326, 0.17065422710457384, 0.010088892953249367, 0.0, 0.0008526204887549363, 0.0, 0.0, 0.015806811635694078, 0.188781922308972, 0.20909893537693897, 0.013680758262347626, 0.0, 0.0, 0.013371106865134716, 0.02246189260883078, 0.0, 0.18022230790663551, 0.23355861481000248, 0.0, 0.006175985536963314, 0.0, 0.0, 0.0, 0.0, 0.2065550548682972, 0.23121328544032918, 0.0, 0.01960381743343644, 0.005623463312869589, 0.0, 0.0, 0.0, 0.2252538834333626, 0.21234746893099898, 0.0, 0.0, 0.0, 0.03151355184341321, 0.0, 0.0], [0.5570992426243168, 0.562035112911482, 0.032189015169311934, 0.03444695748764655, 0.05941338187489102, 0.0005466780049185604, 0.00986480025371364, 0.041474005926810525, 0.5658976610847852, 0.5261852479988679, 0.04910740977852786, 0.069764459395105, 0.0892263686093877, 0.035551704480858516, 0.04675193946915625, 0.08352977837068162, 0.4573671903145494, 0.5083627972294544, 0.0, 0.0020494473420631346, 0.0, 0.0, 0.0, 0.00552828728507509, 0.5077219623816316, 0.4852164517546079, 0.0014022631746643274, 0.011423481325820944, 0.0, 0.01479385016825846, 0.01638686194119494, 0.0520725259750082, 0.48028909200718634, 0.4786495397850154, 0.015379317431474911, 0.016382083378242766, 0.0, 0.0, 0.01082261676436081, 0.0, 0.47960049605807764, 0.48960303116574666, 0.019918773696445163, 0.0, 0.0, 0.3547002032881127, 0.36784389130435424, 0.36676879827447817, 0.4847189606459798, 0.46403357274642587, 0.0, 0.0, 0.0, 0.41948223926893935, 0.40627110442708725, 0.39335474094399697, 0.4785906502067612, 0.47914652268591756, 0.00655492939903899, 0.011683381467045804, 0.0, 0.39376176775076155, 0.3523997612652164, 0.39726642832188885], [0.30449277012473025, 0.283648412747939, 0.10038735626057504, 0.046432047389051934, 0.06840562464383816, 0.06334032140445382, 0.06205086298890477, 0.061770372977677984, 0.29139188588574594, 0.3062089601548305, 0.09161154106326783, 0.06401181144768979, 0.0803631377812056, 0.05002147741243729, 0.0793759253922976, 0.048816985861233134, 0.24700616766954622, 0.26940578649564834, 0.0, 0.0, 0.0, 0.024637502685786065, 0.011061535740504898, 0.004978271973500591, 0.24536633606688035, 0.234882037732752, 0.02435450374902273, 0.018388473532939712, 0.030434009054739176, 0.0071759216781250865, 0.018105188029879093, 0.0, 0.21316375271660346, 0.25932832175616305, 0.004324093526453761, 0.01609761131724758, 0.0024748002882278033, 0.0, 0.00021965785164802646, 0.028719880355354284, 0.23629777043337205, 0.1909635057531744, 0.0, 0.03564587585409424, 0.0, 0.0, 0.03786097770845087, 0.013647850196255853, 0.22379271177152757, 0.21776461422614218, 0.02164703859583471, 0.0, 0.022965128490319765, 0.010843905714485121, 0.004893638509746999, 0.0029102961067119073, 0.2216936082135, 0.24610577135196887, 0.0, 0.0, 0.012288802457849492, 0.012624766561342956, 0.009604823050235333, 0.008154567392360777], [0.7269025591089963, 0.7490630207634577, 0.32102139750524145, 0.3121902888240287, 0.3156947337952243, 0.3623453540158489, 0.2872330383994236, 0.33192832212624823, 0.6997311581232728, 0.7311486999092878, 0.31326001033724854, 0.2802319941067347, 0.32971331184900754, 0.31433179879648837, 0.2799484331891074, 0.3387239218558173, 0.4400809301951937, 0.44118329348134644, 0.007179128813029423, 0.0009211627715423099, 0.026563132417915938, 0.03364767170680197, 0.0226713740575125, 0.0, 0.4154077036997134, 0.4201711295212436, 0.0, 0.23109431260608104, 0.26716693593325336, 0.2345058227296814, 0.029468261628835125, 0.0036582946025741016, 0.4099164401557386, 0.4190062344370345, 0.0, 0.20243159566897778, 0.2470331905570529, 0.24915394627099594, 0.0, 0.01935997609107729, 0.40964160712329456, 0.4181769781252236, 0.009204372788701268, 0.24159410877615192, 0.22336146345092933, 0.36352970021209274, 0.11980761768758694, 0.1261030463417791, 0.3947155548046701, 0.45455398684951165, 0.009396498464099328, 0.014259948506901985, 0.0, 0.09716532043080642, 0.13837703465076306, 0.11935718325824053, 0.37310521193883645, 0.43214660521509135, 0.0, 0.028226339717534243, 0.0, 0.11771349461279904, 0.1371984524642214, 0.0956695014752952], [0.2893440854033263, 0.3052710531520429, 0.29383584950034186, 0.2506748484556476, 0.24393170151013546, 0.29376681204879324, 0.2652328272565773, 0.26944787324951175, 0.27206481352120176, 0.2956214352729654, 0.2771410475752944, 0.2958999506603752, 0.26186779018322465, 0.3104399159125673, 0.2636012730243214, 0.2636305574762139, 0.0626557790900437, 0.036137831099366004, 0.0, 0.0, 0.027061471550841185, 0.029324056392513637, 0.0, 0.0, 0.03371176460543912, 0.012183825841755709, 0.0, 0.00010645720903400975, 0.022804189578734712, 0.02414850056622402, 0.0, 0.0, 0.045194474093200376, 0.02020485907354743, 0.011772803034748053, 0.0, 0.0, 0.0, 0.02894117392062204, 0.0, 0.06471570993005388, 0.02163590283778946, 0.005824104022629868, 0.04785353446036483, 0.0, 0.27787590956303687, 0.34156400218677707, 0.29929601745317097, 0.031494500769962984, 0.020190263843055965, 0.005363255619106322, 0.0, 0.0, 0.3248285060921631, 0.2956660218355472, 0.30183051896811464, 0.024960971380117027, 0.0033323193675620956, 0.0, 0.002375930798058037, 0.0, 0.31040466970239794, 0.3154341661429007, 0.3027173303123861], [0.5701281054249586, 0.5850264166036565, 0.36975626219877794, 0.38874783467224105, 0.374251526933994, 0.386353616943457, 0.410359460666752, 0.3892170609030489, 0.5208385633314274, 0.5653867667365602, 0.4037011449088671, 0.37461194664272485, 0.39895656616504355, 0.365241559219648, 0.34933308685224146, 0.3818672504193397, 0.1421334496500079, 0.17246756380706235, 0.02573684525291006, 0.0, 0.0, 0.0, 0.0, 0.0, 0.20524571169885591, 0.19634995064676813, 0.009905458921371959, 0.0029126062868776964, 0.007864595539696546, 0.0, 0.017144207071132244, 0.0, 0.1939705239429788, 0.2009858341073108, 0.0042172920417617435, 0.0, 0.008006198166193466, 0.0, 0.0060451643697092255, 0.0, 0.17625042180379435, 0.19139363432289072, 0.0, 0.0, 0.0, 0.0013511096816164895, 0.002298678231620255, 0.0032383873457013613, 0.19805036496330525, 0.15554229300425124, 0.0035140091232969983, 0.02579859397236482, 0.0, 0.003592933615601071, 0.0, 0.0, 0.15916683400064574, 0.1738719697509253, 0.03682511228853809, 0.0, 0.0, 0.0, 0.03454836573256202, 0.0], [0.38867896732992746, 0.38113608971475615, 0.3703032909688191, 0.38448873560459224, 0.4383566206516121, 0.41703316695636605, 0.37213299218103546, 0.40214323059811463, 0.3725612930835534, 0.3536643957599565, 0.4095819668901735, 0.41239360546975196, 0.4101127935578389, 0.3797944435524895, 0.3858562338568412, 0.4041870596100434, 0.007829920746962144, 0.0, 0.0, 0.002277503882840245, 0.021580192784722264, 0.0, 0.012775187633519541, 0.006630833902673853, 0.015002965264646673, 0.017439509994380147, 0.0, 0.20102131386021815, 0.2226901113498595, 0.25114304821405725, 0.0, 0.0, 0.0, 0.03505295109101878, 0.016514272828506198, 0.24875842148901237, 0.2527150095991066, 0.24489466909438512, 0.0, 0.0, 0.0, 0.052694815088300005, 0.01111824062598885, 0.2240844930364884, 0.24267043734684268, 0.23504500640000514, 0.05199201726539893, 0.008680500977471585, 0.010021708652449316, 0.02131955259486269, 0.007695370884099856, 0.0018893998363927642, 0.00021604169712030318, 0.020773060955872245, 0.010367913115064345, 0.012912214298220303, 0.029591807473018702, 0.0, 0.0, 0.0, 0.02200741361394446, 0.03541401555690396, 0.03310846645825953, 0.016751458915418557], [0.3529917260246862, 0.32865325412221436, 0.0, 0.019396089747834907, 0.017485553578381288, 0.0, 0.0, 0.0021740430562681933, 0.3760471241146175, 0.30321317333184744, 0.005566658791410085, 0.0, 0.0, 0.0, 0.0, 0.0, 0.34166861782875474, 0.3308193652886157, 0.0, 0.01559739225045553, 0.01505744334297761, 0.01686348620045338, 0.0, 0.005978363051683017, 0.3550440537373658, 0.3209004352524356, 0.00018346496364258287, 0.3700557450477013, 0.40922409112527386, 0.41087099869416005, 0.0, 0.04987854011455979, 0.32321996219816085, 0.3611379425077758, 0.019409959617274618, 0.35246727341707246, 0.38224643383069057, 0.3702304030685873, 0.011086600092647813, 0.004613446047612514, 0.36545126632863223, 0.34303246748414856, 0.0, 0.3943023626150522, 0.38398899725108065, 0.8707722120574314, 0.4704631327719331, 0.46284961058913554, 0.33017003375617326, 0.3291080489076155, 0.01572398537305829, 0.019519681005881036, 0.0, 0.5123732465935921, 0.5111242540924076, 0.4886228445451158, 0.3250866411903665, 0.3730320096099381, 0.0, 0.002523303928619492, 0.0, 0.465959059691161, 0.4543820776107992, 0.49641223268825074]], "sig": [14747, 31398, 3266, 0], "signals": [["popular (most liked)", [0.54, 9.8]], ["liked matrix only", [0.702, 2.9]], ["idea 1: L + W + D", [0.713, 4.2]], ["idea 2: 1 L + 0.1 W \u2212 1 D", [0.717, 2.9]], ["idea 2: 1 L + 0.5 W \u2212 1 D", [0.733, 3.0]], ["idea 3: separate, liked + 0.1 watched \u2212 disliked", [0.692, 4.1]]], "judged": 763, "cos": [true, 0.006096939343274764, 0.07927928599314055, 0.07927928599314046]};
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const nf=(n,d)=>n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const C={o:"#B8530F",a:"#C98A1E",b:"#5B4330",r:"#8A3410",g:"#9A8B72",ink:"#33291E"};
+
+/* progress + nav */
+const prog=$("#prog"),links=$$(".topbar a"),secs=links.map(a=>$(a.getAttribute("href")));
+function onScroll(){const h=document.documentElement;prog.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";let cur=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<120)cur=i});links.forEach((a,i)=>a.classList.toggle("active",i===cur))}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+/* date helpers */
+const mLabel=(y0,m0,i)=>new Date(Date.UTC(y0,m0+i,1)).toLocaleDateString("en-US",{month:"short",year:"numeric",timeZone:"UTC"});
+const dLabel=(i,base=Date.UTC(2016,0,1))=>new Date(base+i*864e5).toLocaleDateString("en-US",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const monthLabels=(y0,m0,n)=>Array.from({length:n},(_,i)=>mLabel(y0,m0,i));
+const yearTicks=(y0,m0,n)=>{const t=[];for(let i=0;i<n;i++){const d=new Date(Date.UTC(y0,m0+i,1));if(d.getUTCMonth()===0)t.push({i,label:String(d.getUTCFullYear())})}return t};
+
+/* nice ticks */
+function niceTicks(lo,hi,k){const raw=(hi-lo)/k,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,s=(f<1.5?1:f<3?2:f<7?5:10)*p;const t=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)t.push(+v.toFixed(10));return t}
+const tickFmt=(v,step)=>Math.abs(v)>=1000?fmt(v):(Math.abs(v)<10?nf(v,v%1?2:0):nf(v,Math.abs(v)<100&&v%1?1:0));
+
+function legend(root,series){root.innerHTML='<div class="lg">'+series.map(s=>`<span><svg width="30" height="10" aria-hidden="true"><line x1="0" y1="5" x2="30" y2="5" stroke="${s.color}" stroke-width="${s.w||2.5}" stroke-dasharray="${s.dash||""}" opacity="${s.op||1}"/></svg>${s.name}</span>`).join("")+"</div>"}
+
+/* line chart */
+function lineChart(root,o){
+  const W=720,H=o.h||240,pl=58,pr=14,pt=12,pb=o.noX?8:26,N=o.labels.length;
+  let lo=Infinity,hi=-Infinity;o.series.forEach(s=>s.y.forEach(v=>{if(v!=null&&isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+  (o.bands||[]).forEach(b=>b.lo.concat(b.hi).forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+  if(o.ymin!=null)lo=o.ymin;if(o.ymax!=null)hi=o.ymax;const pad=(hi-lo)*.06||1;if(o.ymin==null)lo-=pad;if(o.ymax==null)hi+=pad;
+  const x=i=>pl+i*(W-pl-pr)/(N-1),y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb);
+  root.innerHTML='<div class="chw"><div class="tip"></div></div>';const wrap=$(".chw",root),tip=$(".tip",wrap);
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":o.aria||"Line chart",tabindex:0});wrap.insertBefore(svg,tip);
+  niceTicks(lo,hi,o.yt||4).forEach(v=>{el("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"#D6C7A9","stroke-width":1},svg);const t=el("text",{x:pl-7,y:y(v)+4,"text-anchor":"end","font-size":11.5,fill:"#66573F"},svg);t.textContent=(o.yFmt||tickFmt)(v)});
+  (o.bands||[]).forEach(b=>{let d="";const idx=b.lo.map((_,i)=>i).filter(i=>b.lo[i]!=null);idx.forEach((i,k)=>{d+=(k?"L":"M")+x(i)+" "+y(b.hi[i])});idx.slice().reverse().forEach(i=>{d+="L"+x(i)+" "+y(b.lo[i])});el("path",{d:d+"Z",fill:b.color||"#D9792B","fill-opacity":.25,stroke:"none"},svg)});
+  if(o.zero&&lo<0&&hi>0)el("line",{x1:pl,x2:W-pr,y1:y(0),y2:y(0),stroke:"#66573F","stroke-width":1.2},svg);
+  (o.xt||[]).forEach(t=>{el("line",{x1:x(t.i),x2:x(t.i),y1:H-pb,y2:H-pb+4,stroke:"#66573F"},svg);const e=el("text",{x:x(t.i),y:H-8,"text-anchor":"middle","font-size":11.5,fill:"#66573F"},svg);e.textContent=t.label});
+  (o.vlines||[]).forEach(v=>{el("line",{x1:x(v.i),x2:x(v.i),y1:pt,y2:H-pb,stroke:v.color||C.r,"stroke-width":2,"stroke-dasharray":v.dash||"6 4"},svg);if(v.label){const t=el("text",{x:x(v.i)+4,y:pt+11,"font-size":11.5,"font-weight":700,fill:v.color||C.r},svg);t.textContent=v.label}});
+  o.series.forEach(s=>{let d="",pen=false;s.y.forEach((v,i)=>{if(v==null||!isFinite(v)){pen=false;return}d+=(pen?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1);pen=true});
+    el("path",{d,fill:"none",stroke:s.color,"stroke-width":s.w||2.5,"stroke-dasharray":s.dash||"",opacity:s.op||1,"stroke-linejoin":"round"},svg)});
+  (o.marks||[]).forEach(m=>{el("circle",{cx:x(m.i),cy:y(m.v),r:6,fill:m.color||C.r,stroke:"#FFFBF1","stroke-width":2},svg);if(m.label){const t=el("text",{x:x(m.i)+(m.dx||9),y:y(m.v)+(m.dy||4),"font-size":11.5,"font-weight":700,fill:m.color||C.r,"text-anchor":m.anchor||"start"},svg);t.textContent=m.label}});
+  const g=el("g",{style:"display:none"},svg),gl=el("line",{y1:pt,y2:H-pb,stroke:"#33291E","stroke-width":1,"stroke-dasharray":"3 3"},g),dots=o.series.map(s=>el("circle",{r:4,fill:s.color,stroke:"#FFFBF1","stroke-width":1.5},g));
+  let cur=Math.floor(N/2);
+  function show(i){cur=i;g.style.display="";const px=x(i);gl.setAttribute("x1",px);gl.setAttribute("x2",px);
+    let h=`<b>${o.labels[i]}</b>`;o.series.forEach((s,k)=>{const v=s.y[i];if(v==null||!isFinite(v)){dots[k].style.display="none";return}dots[k].style.display="";dots[k].setAttribute("cx",px);dots[k].setAttribute("cy",y(v));h+=`<br>${s.name}: ${(o.vFmt||fmt)(v)}`});
+    tip.innerHTML=h;tip.style.display="block";const pct=px/W*100;tip.style.left=pct>60?"auto":`calc(${pct}% + 10px)`;tip.style.right=pct>60?`calc(${100-pct}% + 10px)`:"auto";tip.style.top="0";
+    o.onHover&&o.onHover(i)}
+  svg.addEventListener("pointermove",e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;show(Math.max(0,Math.min(N-1,Math.round((px-pl)/(W-pl-pr)*(N-1)))))});
+  svg.addEventListener("pointerleave",()=>{g.style.display="none";tip.style.display="none"});
+  svg.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){show(Math.min(N-1,cur+1));e.preventDefault()}if(e.key==="ArrowLeft"){show(Math.max(0,cur-1));e.preventDefault()}});
+  svg.addEventListener("blur",()=>{g.style.display="none";tip.style.display="none"});
+}
+/* bar chart (grouped) */
+let barId=0;
+function barChart(root,o){
+  const W=720,H=o.h||240,pl=58,pr=14,pt=22,pb=28,N=o.labels.length,ns=o.series.length,id="h"+(barId++);
+  let lo=Math.min(0,...o.series.flatMap(s=>s.v)),hi=Math.max(0,...o.series.flatMap(s=>s.v));if(o.ymin!=null)lo=o.ymin;if(o.ymax!=null)hi=o.ymax;if(o.hline)hi=Math.max(hi,o.hline.v);const pad=(hi-lo)*.08;hi+=pad;if(lo<0)lo-=pad;
+  const y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb),gw=(W-pl-pr)/N,bw=gw*.78/ns;
+  root.innerHTML="";const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":o.aria||"Bar chart"});root.appendChild(svg);
+  const defs=el("defs",{},svg),pat=el("pattern",{id,width:6,height:6,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);el("rect",{width:6,height:6,fill:"#F5DDBD"},pat);el("rect",{width:3,height:6,fill:C.b},pat);
+  niceTicks(lo,hi,4).forEach(v=>{el("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"#D6C7A9"},svg);const t=el("text",{x:pl-7,y:y(v)+4,"text-anchor":"end","font-size":11.5,fill:"#66573F"},svg);t.textContent=(o.yFmt||tickFmt)(v)});
+  el("line",{x1:pl,x2:W-pr,y1:y(0),y2:y(0),stroke:"#66573F","stroke-width":1.2},svg);
+  if(o.hline){el("line",{x1:pl,x2:W-pr,y1:y(o.hline.v),y2:y(o.hline.v),stroke:"#8A3410","stroke-width":2.5,"stroke-dasharray":"6 4"},svg);const ht=el("text",{x:W-pr-4,y:y(o.hline.v)-5,"text-anchor":"end","font-size":12,"font-weight":700,fill:"#8A3410"},svg);ht.textContent=o.hline.label||""}
+  o.labels.forEach((l,i)=>{const t=el("text",{x:pl+gw*(i+.5),y:H-9,"text-anchor":"middle","font-size":11.5,fill:"#66573F"},svg);t.textContent=l;
+    o.series.forEach((s,k)=>{const v=s.v[i];if(v==null)return;const bx=pl+gw*i+gw*.11+bw*k,y0=y(0),y1=y(v);
+      const r=el("rect",{x:bx,y:Math.min(y0,y1),width:bw,height:Math.max(1,Math.abs(y1-y0)),fill:s.hatch?`url(#${id})`:s.color,stroke:s.hatch?C.b:"none"},svg);el("title",{},r).textContent=`${l}: ${(o.vFmt||fmt)(v)}`;
+      if(o.labelsOn!==false&&ns<=2){const t2=el("text",{x:bx+bw/2,y:(v>=0?y1-4:y1+12),"text-anchor":"middle","font-size":ns>1?9.5:11,fill:C.ink},svg);t2.textContent=(o.vFmt||fmt)(v)}})});
+}
+
+const f1=v=>nf(v,1),f2=v=>nf(v,2),f3=v=>nf(v,3);
+function row(cells,tag="td"){return "<tr>"+cells.map(c=>`<${tag}>${c}</${tag}>`).join("")+"</tr>"}
+function kp(root,items){root.innerHTML=items.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("")}
+function setPressed(sel,fn){$$(sel+" button").forEach(b=>b.setAttribute("aria-pressed",fn(b)))}
+function tabs(sel,fn,init){$$(sel+" button").forEach(b=>b.onclick=()=>{fn(b.dataset.k);setPressed(sel,x=>x.dataset.k===b.dataset.k)});fn(init)}
+function hbars(root,rows,series,dec=2){const mx=Math.max(...rows.flatMap(r=>r.vals))*1.08||1;root.innerHTML=rows.map(r=>`<div class="hb${r.cls||""}"><span class="hn">${r.name}</span><span class="hv">${r.vals.map((v,k)=>`<span class="hbar" style="width:${(v/mx*100).toFixed(1)}%;background:${series[k].color}"><i>${r.fmt?r.fmt(v):nf(v,dec)}</i></span>`).join("")}</span></div>`).join("")+(series.length>1?`<div class="lg" style="margin-top:8px">${series.map(s=>`<span><svg width="14" height="10" aria-hidden="true"><rect width="14" height="10" fill="${s.color}"/></svg>${s.name}</span>`).join("")}</div>`:"")}
+const ONE=[{name:"",color:C.o}];
+const tbl=(root,head,rows)=>{root.innerHTML=row(head,"th")+rows.map(r=>row(r)).join("")};
+const mat=(a)=>"<table class='mx'>"+a.map(r=>"<tr>"+r.map(v=>`<td>${v}</td>`).join("")+"</tr>").join("")+"</table>";
+/* 1 */
+(function(){const s=D.shape,sp=D.split;kp($("#o_kpi"),[["Matrix A",D.shape[2]?"800 × 300":""],["Filled cells",fmt(s[0])],["Cells in all",fmt(s[1])],["Empty",nf((1-s[0]/s[1])*100,1)+"%"]]);
+  hbars($("#o_fill"),[{name:"Filled",vals:[s[0]/s[1]*100],fmt:v=>nf(v,1)+"%"},{name:"Empty",vals:[(1-s[0]/s[1])*100],fmt:v=>nf(v,1)+"%"}],ONE,1);
+  kp($("#o_split"),[["Training (80%)",fmt(sp[0])],["Validation (10%)",fmt(sp[1])],["Test (10%)",fmt(sp[2])],["Average training rating",nf(sp[3],3)]]);
+  const mm=D.mystery;function r(k){tbl($("#o_mys"),k?["Blank","User","Recipe","Recipe average","Factorisation","True rating"]:["Blank","User (ratings in training)","Recipe (ratings in training)","Recipe average"],mm.map((x,i)=>k?[i+1,x[0],x[1],f2(x[4]),f2(x[2]),x[3]]:[i+1,"user "+x[0]+" ("+x[5]+")",x[1]+" ("+x[6]+")",f2(x[4])]));$("#o_mm").textContent=k?"Two guesses are closer than the recipe average and one (blank 3) is clearly worse. A single cell proves nothing.":"Write down a guess from 1 to 5 for each blank, then reveal."}
+  tabs("#o_rev",k=>r(+k),"0");
+  const p=D.pairs;kp($("#o_pair"),[["Recipe pairs",fmt(p[0])],["Median users who rated both",f1(p[1]).replace(".0","")],["Pairs with fewer than 5 such users",nf(p[2]*100,1)+"%"]])})();
+/* 2 */
+(function(){function g(k){const A=[[1,0],[0,1],[1,1]],Cc=[[5,1],[4,2],[1,5],[2,4]];
+    if(k==="0"){const P=A.map(a=>Cc.map(c=>a[0]*c[0]+a[1]*c[1]));$("#f_body").innerHTML=`<div class="grid3"><div><div class="ct">B (3 × 2)</div>${mat(A)}</div><div><div class="ct">Cᵀ (2 × 4)</div>${mat(Cc[0].map((_,i)=>Cc.map(c=>c[i])))}</div><div><div class="ct">A = B · Cᵀ (3 × 4)</div>${mat(P)}</div></div>`}
+    else{const M2=[[1,0,1],[0,1,1]],M3=[[1,1,1,1],[1,1,1,1],[1,1,1,1]];$("#f_body").innerHTML=`<div class="grid3"><div><div class="ct">3 × 2</div>${mat(A)}</div><div><div class="ct">2 × 3</div>${mat(M2)}</div><div><div class="ct">3 × 4</div>${mat(M3)}</div></div><p class="sub">Shapes 3×2 · 2×3 · 3×4 → 3×4.</p>`}}
+  $("#f_t").onchange=()=>g($("#f_t").value);g("0");
+  hbars($("#b_chart"),[["Overall average",D.base[0]],["User's own average",D.base[1]],["Recipe's own average",D.base[2]]].map(r=>({name:r[0],vals:[r[1]],fmt:f3})),ONE,3)})();
+/* 3 */
+(function(){const mu=D.split[3],a=$("#s_a"),b=$("#s_b");function d(){const u=[+a.value,+b.value];$("#s_ao").textContent=nf(u[0],1);$("#s_bo").textContent=nf(u[1],1);
+    tbl($("#s_tab"),["Dish","Flavour card","Heading by heading","Dot product","Predicted rating"],[["Chilli Paneer",[1,-.2]],["Brownie",[-.3,1.5]]].map(([n,v])=>{const p=[u[0]*v[0],u[1]*v[1]],dp=p[0]+p[1];return [n,"("+v.join(", ")+")","("+p.map(x=>nf(x,2)).join(", ")+")",f2(dp),f2(mu+dp)]}))}
+  a.oninput=b.oninput=d;d();
+  const s=$("#m_d");function e(){const v=+s.value;$("#m_do").textContent=v;kp($("#m_kpi"),[["B shape","800 × "+v],["C shape","300 × "+v],["Numbers to learn (n+m)·d",fmt(1100*v)],["Training ratings",fmt(23256)],["Cells in A",fmt(240000)],["Numbers per training rating",nf(1100*v/23256,2)]])}s.oninput=e;e()})();
+/* 4 */
+(function(){tbl($("#g_tab"),["Step","Target","Prediction","Error"],D.sgdstep.map(r=>[r[0],f3(r[1]),f3(r[2]),f3(r[3])]));
+  lineChart($("#g_chart"),{labels:D.sgdstep.map(r=>"step "+r[0]),xt:D.sgdstep.map((r,i)=>({i,label:String(r[0])})),series:[{name:"Prediction",y:D.sgdstep.map(r=>r[2]),color:C.o,w:3},{name:"Target",y:D.sgdstep.map(r=>r[1]),color:C.b,w:2.4,dash:"6 4"}],h:200,aria:"Prediction moves from 0.420 towards the target of −0.852 over five steps",vFmt:f3,yFmt:v=>nf(v,2)});
+  const AL=[["Fix B (the user vectors) and solve each recipe vector C<sub>j</sub> from the ratings that recipe received.","Each solve is a small least squares problem: left = CΩᵀCΩ + λI, right = CΩᵀa, then solve."],["Fix C (the recipe vectors) and solve each user vector B<sub>i</sub> from the ratings that user gave.","Then repeat: one iteration is a pass over every recipe and every user."]];
+  tabs("#al_btns",k=>$("#al_body").innerHTML=`<div class="callout note"><b class="h">${+k?"Step 2":"Step 1"}</b>${AL[+k][0]}<br>${AL[+k][1]}</div>`,"0");
+  const h=D.half;kp($("#h_kpi"),[["Users who rated recipe 1",h[0]],["RMSE with SGD vector",f3(h[2])],["RMSE with solved vector",f3(h[3])],["Solved vector",h[1].map(x=>nf(x,3)).join(", ")]]);
+  function v(k){const H=D[k],lab=H.map((_,i)=>String(i+1)),ser=[{name:"Train",y:H.map(r=>r[0]),color:C.o,w:3},{name:"Validation",y:H.map(r=>r[1]),color:C.b,w:3,dash:"6 4"}];
+    lineChart($("#v_chart"),{labels:lab.map(l=>(k==="sgd"?"epoch ":"iteration ")+l),xt:lab.map((l,i)=>({i,label:l})).filter((x,i)=>i%(k==="sgd"?5:2)===0||i===lab.length-1),series:ser,h:230,aria:"Training and validation RMSE by pass for "+k,vFmt:f3,yFmt:v=>nf(v,2)});legend($("#v_lg"),ser);
+    const idx=k==="sgd"?[0,4,9,19,29,39]:[0,1,2,4,9,14];tbl($("#v_tab"),["Pass","Train RMSE","Validation RMSE"],idx.map(i=>[i+1,f3(H[i][0]),f3(H[i][1])]))}
+  tabs("#v_btns",v,"sgd");
+  tbl($("#a_tab"),["Blank","User","Recipe","Factorisation","True rating","Recipe average"],D.mystery.map((x,i)=>[i+1,x[0],x[1],f2(x[2]),x[3],f2(x[4])]))})();
+/* 5 */
+(function(){const b=D.boundary,r=a=>a.map(x=>nf(x,3)).join(", ");
+  tabs("#e_btns",k=>{if(k==="als"){tbl($("#e_tab"),["","Value"],[["User 100 vector",r(b[0])],["Recipe 50 vector",r(b[1])],["Predictions, first 5 recipes",r(b[2])]]);$("#e_msg").textContent="Only the penalty applies, so both vectors are zero and every prediction is the overall average: no ranking."}
+    else{tbl($("#e_tab"),["","Value"],[["User 100 vector after training",r(b[3])],["User 100 vector before training",r(b[4])]]);$("#e_msg").textContent="SGD never visits an empty row, so the vector stays exactly the random start: predictions would be noise that looks like an opinion."}},"als")})();
+/* 6 */
+(function(){const e=D.eig;hbars($("#p_eig"),e[0].map((v,i)=>({name:"λ"+(i+1)+(i<6?"":""),vals:[Math.max(v,0)],fmt:f3})),ONE,3);
+  kp($("#p_kpi"),[["Users with history",e[2]],["Features d",e[3]],["Last eigenvalue",nf(e[0][9],3)],["σ²/(n−1) = λ","yes"]]);
+  $("#t_btns").innerHTML=D.trunc.map(r=>`<button data-k="${r[0]}">k = ${r[0]}</button>`).join("");
+  tabs("#t_btns",k=>{const r=D.trunc.find(x=>x[0]==k);kp($("#t_kpi"),[["Squared error ‖X − X<sub>k</sub>‖²",fmt(Math.round(r[1]*1000)/1000)],["Sum of dropped σ²",fmt(Math.round(r[2]*1000)/1000)],["Share kept",nf(r[3]*100,1)+"%"]])},"4");
+  hbars($("#t_chart"),D.sigma.map((s,i)=>({name:"σ"+(i+1),vals:[s],fmt:v=>nf(v,2)})).slice(0,10),ONE,2);
+  hbars($("#x_chart"),D.fills.map(r=>({name:r[0].replace("blanks filled with ","SVD, fill ")+(r[0].includes("0")&&r[0].indexOf("overall")<0?"":"") ,vals:[r[1]],fmt:f3})).concat([{name:"Factorisation on observed cells only (ALS)",vals:[D.als[14][1]],fmt:f3}]),ONE,3)})();
+/* 7 */
+(function(){function d(){const v=[1,2,3,4].map(i=>+$("#r_"+i).value||0),s=v.reduce((a,x)=>a+x*x,0);kp($("#r_kpi"),[["Sum of squared entries (‖X‖<sub>F</sub>²)",nf(s,4).replace(/\.?0+$/,"")],["Frobenius norm ‖X‖<sub>F</sub>",nf(Math.sqrt(s),4)]])}
+  [1,2,3,4].forEach(i=>$("#r_"+i).oninput=d);d();
+  const P=D.prof;$("#k_btns").innerHTML=P.users.map((u,i)=>`<button data-k="${i}">Cluster ${i} (${u})</button>`).join("");
+  tabs("#k_btns",k=>{const c=P.cent[+k];hbars($("#k_chart"),P.cols.map((n,i)=>({name:n.replace("_"," "),vals:[Math.max(c[i],0)],fmt:v=>nf(c[i],2)})),ONE,2);
+    tbl($("#k_tab"),["Feature","Standard deviations from the average user"],P.cols.map((n,i)=>[n.replace("_"," "),nf(c[i],2)]))},"0");
+  const er=[["Truncated SVD (factors free)",D.trunc[2][1]],["K-Means (Z is 0 or 1)",D.km[0]],["GMM (soft Z)",D.gmm[1]]];
+  hbars($("#g2_chart"),er.map(r=>({name:r[0],vals:[r[1]],fmt:v=>fmt(Math.round(v*10)/10)})),ONE,1);
+  tbl($("#g2_tab"),["Reconstruction of X with 4 components","Squared Frobenius error"],er.map(r=>[r[0],fmt(Math.round(r[1]*10)/10)]))})();
+/* 8 */
+(function(){const S=D.sweep;function v(k){const ser=[{name:"Train",y:S.map(r=>r[1]),color:C.o,w:3}];if(k==="both")ser.push({name:"Validation",y:S.map(r=>r[2]),color:C.b,w:3,dash:"6 4"});
+    lineChart($("#d_chart"),{labels:S.map(r=>"d = "+r[0]),xt:S.map((r,i)=>({i,label:String(r[0])})),series:ser,h:240,aria:k==="both"?"Training RMSE keeps falling with d; validation RMSE is lowest at d = 4 and then rises":"Training RMSE falls steadily with d, with no clear stopping point",vFmt:f3,yFmt:v=>nf(v,2)});legend($("#d_lg"),ser)}
+  tabs("#d_btns",v,"both");tbl($("#d_tab"),["d","Train RMSE","Validation RMSE"],S.map(r=>[r[0],f3(r[1]),r[0]===4?"<b>"+f3(r[2])+"</b>":f3(r[2])]));
+  kp($("#d_test"),[["Chosen d",D.test[0]],["Test RMSE, factorisation",f3(D.test[1])],["Test RMSE, recipe's average",f3(D.test[2])]]);
+  const R=D.rot;tabs("#q_btns",k=>kp($("#q_kpi"),[["User 1 vector",R[+k].map(x=>nf(x,3)).join(", ")],["Largest change in any prediction","≈ "+R[2].toExponential(1)]]),"0");
+  const N=D.near;$("#n_btns").innerHTML=N.map((r,i)=>`<button data-k="${i}">${r[0]}</button>`).join("");tabs("#n_btns",k=>tbl($("#n_tab"),["Rank","Nearest recipe"],N[+k][1].map((t,i)=>[i+1,t])),"0");
+  kp($("#n_kpi"),[["Neighbours with the same cuisine",nf(D.same[0]*100,0)+"%"],["Picking at random",nf(D.same[1]*100,0)+"%"]])})();
+/* 9 */
+(function(){function grid(vals,sym){const s=22,lim=Math.max(...vals.map(Math.abs))||1;return `<svg viewBox="0 0 ${8*s} ${8*s}" width="${8*s*1.2}" height="${8*s*1.2}" aria-hidden="true">`+vals.map((v,i)=>{const t=Math.min(1,Math.abs(v)/lim),c=sym?(v>=0?`rgb(${255},${Math.round(255-120*t)},${Math.round(255-170*t)})`:`rgb(${Math.round(255-170*t)},${Math.round(255-110*t)},255)`):`rgb(${Math.round(255-200*t)},${Math.round(255-190*t)},${Math.round(255-170*t)})`;return `<rect x="${(i%8)*s}" y="${Math.floor(i/8)*s}" width="${s}" height="${s}" fill="${c}" stroke="#D6C7A9" stroke-width=".5"/>`}).join("")+"</svg>"}
+  tabs("#m_btns",k=>{$("#m_grid").innerHTML=D[k==="parts"?"parts":k==="nmf"?"nmfparts":"svdparts"].map(p=>grid(p,true)).join("")},"parts");
+  $("#m_img").innerHTML=D.images.map(p=>grid(p,false)).join("");const n=D.nmf;
+  kp($("#m_kpi"),[["Squared error, NMF (4 parts)",nf(n[0],2)],["Squared error, truncated SVD (k = 4)",nf(n[1],2)],["Negative pixel values in SVD components","125 of 256"],["Smallest value in NMF factors",nf(Math.min(n[3],n[4]),1)]])})();
+/* 10 */
+(function(){const s=D.sig;kp($("#g3_kpi"),[["Ones in L (liked)",fmt(s[0])],["Ones in W (watched >50%)",fmt(s[1])],["Ones in D (disliked)",fmt(s[2])],["Pairs both liked and disliked",s[3]],["Users judged",D.judged]]);
+  function y(){const m=+$("#y_m").value;hbars($("#y_chart"),D.signals.map(r=>({name:r[0],vals:[r[1][m]],fmt:m?f1:f3})),ONE,m?1:3)}$("#y_m").onchange=y;y();
+  tbl($("#y_tab"),["Method","Hit rate","Disliked per 100 lists"],D.signals.map(r=>[r[0],f3(r[1][0]),f1(r[1][1])]));
+  const c=D.cos;kp($("#c_kpi"),[["Cell (25, 10) of L empty?",c[0]?"yes":"no"],["Completed score uᵀv",nf(c[1],4)],["Dot product of unit vectors",nf(c[2],4)],["Cosine similarity",nf(c[3],4)]])})();
+/* quizzes */
+const Q=[
+ {q:"A service has 1,000 users and 400 items and uses d = 8 in the model A ≈ B·Cᵀ. Which shapes are correct?",o:["B is 1000 by 400, and C is 8 by 8","B is 8 by 1000, and C is 400 by 8","B is 1000 by 8, and C is 400 by 8","B is 1000 by 8, and C is 8 by 400"],a:2,e:"(C) is correct because B has one row of 8 numbers per user and C has one row of 8 numbers per item, so the transpose of C is 8 by 400 and the product is 1000 by 400. (A) is wrong because B would then be as large as the ratings themselves, with no hidden factors. (B) is wrong because B has its users along the columns, so its rows would not be users. (D) is wrong because that is the shape of the transpose of C, and transposing it again would not fit after B."},
+ {q:"In plain matrix factorisation, why can we not learn a useful vector for a user with no ratings?",o:["No observed cell exists that could shape it","The model copies it from the average user","Item vectors alone decide its exact values","SGD visits that user far more than others"],a:0,e:"(A) is correct because the loss is summed over observed cells only, and none involves this user. (B) is wrong because plain factorisation copies nothing; borrowing from similar users is an extra fallback that we would have to add. (C) is wrong because item vectors can produce a user vector only when there are ratings linking the two. (D) is wrong because SGD loops over observed ratings, so it never visits this user at all."},
+ {q:"What makes PCA a special case of matrix factorisation?",o:["Its factors may take any values without limits","It applies only to tables that have blank cells","It keeps eigenvalues and discards all vectors","Its direction vectors must be perpendicular"],a:3,e:"(D) is correct because PCA requires its eigenvectors to be perpendicular, with a diagonal matrix of eigenvalues. (A) is wrong because that describes the unconstrained factorisation of Section 4. (B) is wrong because PCA needs a complete table, with no blanks. (C) is wrong because the eigenvectors are the new directions, and PCA cannot work without them."},
+ {q:"What is the main risk of picking d from the elbow of the training loss curve?",o:["The model will always underfit with that d","The chosen d may overfit the observed cells","The model cannot fill any of the blank cells","The learned vectors can no longer be plotted"],a:1,e:"(B) is correct because training loss says nothing about hidden cells, so a d that looks good there may fit noise. (A) is wrong because nothing forces the elbow to be too small. (C) is wrong because any d produces a value for every cell. (D) is wrong because vectors of any length can be projected to two dimensions with t-SNE or UMAP."},
+ {q:"A team has liked, watched and disliked matrices and wants to factorise one matrix. Which plan is soundest?",o:["Weight each one, dislikes negative, and tune","Add all three with equal weight, then factorise","Average likes with dislikes to cancel noise","Drop the likes and keep only the watch matrix"],a:0,e:"(A) is correct because weights give each signal its own strength and direction, and tuning on held-out data picks their sizes. (B) is wrong because adding a dislike with a positive weight treats it as interest. (C) is wrong because likes and dislikes are opposite signals, and averaging them destroys both. (D) is wrong because it throws away the clearest statement of what the user enjoyed."}
+];
+$$(".quiz").forEach(box=>{
+  const d=Q[+box.dataset.q];let done=false;
+  box.innerHTML=`<div class="ct" style="color:var(--rust);font-size:13px;letter-spacing:.1em;text-transform:uppercase">Check your understanding</div><div class="q"></div><div class="os"></div><div class="fb" role="status"></div>`;
+  $(".q",box).textContent=d.q;
+  d.o.forEach((t,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<b>"+"ABCD"[i]+".</b> ";b.appendChild(document.createTextNode(t));
+    b.onclick=()=>{const fb=$(".fb",box);if(i===d.a){done=true;b.classList.add("right");$$(".opt",box).forEach(x=>x.disabled=true);fb.innerHTML="<b>Correct.</b> ";fb.appendChild(document.createTextNode(d.e))}else{b.classList.add("wrong");b.disabled=true;fb.innerHTML="<b>Not quite — try another option.</b>"}fb.classList.add("show")};
+    $(".os",box).appendChild(b)});
+});
+
+})();
+</script>
+</body>
+</html>
