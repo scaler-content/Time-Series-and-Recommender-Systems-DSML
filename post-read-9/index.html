@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cold Start, Hot Takes</title>
+<style>
+
+:root{
+  --bg:#F1E8D6; --paper:#FAF4E6; --card:#FFFBF1; --sand:#E7DBC2; --line:#D6C7A9;
+  --ink:#33291E; --muted:#66573F; --brown:#5B4330; --deep:#3B2A1C;
+  --orange:#B8530F; --orange-ink:#9C4509; --orange-btn:#A84A0B; --orange-2:#D9792B; --amber:#E3A94B; --tint:#F5DDBD; --tint-2:#FBEBD3; --rust:#8A3410;
+  --radius:14px; --shadow:0 1px 2px rgba(59,42,28,.08),0 6px 18px rgba(59,42,28,.06);
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.7}
+a{color:var(--orange-ink)}
+:focus-visible{outline:3px solid var(--orange-2);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top nav */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(250,244,230,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.topbar nav{max-width:1080px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 16px;scrollbar-width:thin}
+.topbar a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+.topbar a:hover{background:var(--tint-2);color:var(--orange-ink)}
+.topbar a.active{background:var(--orange-btn);color:#fff}
+.progress{height:3px;background:transparent}
+.progress i{display:block;height:100%;width:0;background:var(--orange-2)}
+
+/* hero */
+.hero{background:var(--deep);color:#F3E7D0;padding:72px 20px 64px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(217,121,43,.35),rgba(217,121,43,0) 70%)}
+.hero .wrap{max-width:860px;margin:0 auto;position:relative;z-index:1}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:700}
+.hero h1{font-family:var(--serif);font-size:clamp(32px,5.4vw,54px);line-height:1.12;margin:12px 0 18px;font-weight:700;color:#FFF6E4}
+.hero p{font-size:19px;max-width:700px;color:#E6D6B8;margin:0 0 22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid rgba(243,231,208,.35);border-radius:999px;padding:4px 14px;font-size:14px;color:#F3E7D0}
+
+/* layout */
+main{max-width:860px;margin:0 auto;padding:12px 20px 60px}
+section{padding-top:48px}
+section>h2{font-family:var(--serif);font-size:clamp(26px,3.6vw,34px);line-height:1.2;margin:0 0 6px;color:var(--deep)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--orange-ink)}
+h3{font-family:var(--serif);font-size:22px;margin:34px 0 8px;color:var(--deep)}
+h4{margin:20px 0 6px;font-size:17px;color:var(--brown)}
+p{margin:0 0 14px}
+ul,ol{padding-left:22px;margin:0 0 14px}
+li{margin-bottom:6px}
+code{font-family:var(--mono);font-size:.88em;background:var(--sand);padding:1px 6px;border-radius:5px}
+pre{background:#2F2217;color:#F2E5CC;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;margin:10px 0 14px}
+pre code{background:none;padding:0;color:inherit;font-size:inherit}
+pre.out{background:var(--sand);color:var(--ink);border-left:4px solid var(--orange-2);border-radius:6px;margin-top:-6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);margin:18px 0}
+.card>h4:first-child,.card>.ct{margin-top:0}
+.ct{font-weight:700;color:var(--deep);font-size:16px;margin-bottom:4px}
+.sub{color:var(--muted);font-size:15px;margin-bottom:12px}
+.viz{border-top:5px solid var(--orange-2)}
+.viz .tag{display:inline-block;background:var(--tint);color:var(--rust);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 10px;border-radius:999px;margin-bottom:8px}
+.callout{background:var(--tint-2);border-left:5px solid var(--orange);border-radius:8px;padding:14px 18px;margin:18px 0}
+.callout b.h{display:block;color:var(--rust);font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.callout.note{background:var(--sand);border-left-color:var(--brown)}
+.callout.note b.h{color:var(--brown)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:720px){.grid2,.grid3{grid-template-columns:1fr}body{font-size:16px}}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.mini b{display:block;color:var(--deep);margin-bottom:2px}
+.mini .big{font-family:var(--serif);font-size:28px;color:var(--orange-ink);line-height:1.1}
+
+/* controls */
+button,.btn{font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:999px;border:1.5px solid var(--orange-btn);background:var(--card);color:var(--orange-ink);padding:6px 16px}
+button:hover{background:var(--tint-2)}
+button[aria-pressed="true"],button.on{background:var(--orange-btn);color:#fff}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+label{font-size:14px;font-weight:600;color:var(--brown)}
+input[type=range]{width:100%;accent-color:var(--orange-btn)}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 18px;margin-bottom:12px}
+.ctrl output{font-family:var(--mono);color:var(--orange-ink);font-weight:700}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}
+.chk input{accent-color:var(--orange-btn);width:18px;height:18px}
+
+/* tables */
+.tw{overflow-x:auto;margin:10px 0 14px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+th{background:var(--sand);color:var(--deep);font-size:14px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.hl td{background:var(--tint-2)}
+
+/* bars */
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bar .track{background:var(--sand);border-radius:6px;height:26px;overflow:hidden}
+.bar .fill{height:100%;border-radius:6px;transition:width .35s}
+.bar .v{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+@media(max-width:560px){.bar{grid-template-columns:1fr;gap:2px}.bar .v{text-align:left}}
+
+/* calendar grid */
+.cal{display:grid;grid-template-columns:42px repeat(12,minmax(0,1fr));gap:3px;font-size:11px;max-width:620px}
+.cal .hd,.cal .yr{color:var(--muted);font-weight:700;text-align:center;line-height:20px}
+.cal .yr{text-align:right;padding-right:4px}
+.cal .c{height:20px;border-radius:4px;background:var(--sand);border:1px solid var(--line);text-align:center;line-height:17px;color:var(--brown);font-size:11px}
+.cal .c.empty{background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,var(--tint) 3px 6px);border-color:var(--orange);color:var(--rust)}
+.cal .c.absent{background:transparent;border:1.5px dashed var(--rust);color:var(--rust);font-weight:700}
+.cal .c.blank{visibility:hidden}
+.cal .cnt{height:46px;display:flex;align-items:flex-end;justify-content:center}
+.cal .cnt i{display:block;width:100%;background:var(--orange);border-radius:3px 3px 0 0;position:relative}
+.cal .cnt i.top{background:var(--rust)}
+.cal .cn{text-align:center;font-weight:700;color:var(--deep);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:10px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:18px;height:14px;border-radius:3px;background:var(--sand);border:1px solid var(--line)}
+.sw.empty{background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,var(--tint) 3px 6px);border-color:var(--orange)}
+.sw.absent{background:transparent;border:1.5px dashed var(--rust)}
+
+svg text{font-family:var(--sans)}
+svg{max-width:100%;height:auto;display:block}
+.mrow{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0}
+.mrow div{border:1px solid var(--line);border-radius:6px;text-align:center;padding:8px 0;font-size:13px;font-weight:700;background:var(--sand);color:var(--brown)}
+.mrow .dip{background:var(--card);border:2px dashed var(--brown)}
+.mrow .peak{background:var(--orange-btn);color:#fff;border-color:var(--rust)}
+
+/* steps */
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.steps button{border-radius:10px}
+.stepbody{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+
+/* quiz */
+.quiz{border-left:6px solid var(--orange)}
+.quiz .q{font-weight:600;margin-bottom:10px}
+.opt{display:block;width:100%;text-align:left;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;margin:6px 0;font-weight:500}
+.opt:hover{border-color:var(--orange-2);background:var(--tint-2)}
+.opt.right{background:var(--orange-btn);color:#fff;border-color:var(--rust)}
+.opt.wrong{border:2px dashed var(--rust);background:var(--paper)}
+.quiz .fb{display:none;margin-top:10px;background:var(--sand);border-radius:8px;padding:10px 14px;font-size:15px}
+.quiz .fb.show{display:block}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0}
+summary{cursor:pointer;padding:12px 18px;font-weight:700;color:var(--deep);list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--orange-ink);font-size:20px;line-height:1}
+details[open] summary::after{content:"–"}
+details .dbody{padding:0 18px 14px}
+details pre{margin-top:0}
+
+footer{background:var(--deep);color:#D9C7A4;text-align:center;padding:28px 20px;font-size:14px}
+
+.chw{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--deep);color:#F3E7D0;font-size:12.5px;line-height:1.45;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:5;display:none}
+.eq{font-family:var(--serif);font-size:19px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0;overflow-x:auto;text-align:center}
+.eq small{font-size:14px;color:var(--muted);font-family:var(--sans)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0 4px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.faq{border-left:5px solid var(--amber);background:var(--card);border-radius:8px;padding:12px 16px;margin:16px 0}
+.faq b{color:var(--rust)}
+.cal .c.test{background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,var(--tint) 3px 6px);border-color:var(--orange)}
+.cal .c.tr{background:var(--sand)}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chips2 button{font-size:13px;padding:4px 12px}
+.chips2 button[aria-pressed="true"]{background:var(--orange-btn);color:#fff}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0}
+.kpi div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.kpi b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kpi span{font-family:var(--serif);font-size:24px;color:var(--orange-ink)}
+input[type=number]{font:inherit;width:100%;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+tr.best td{background:var(--tint)}
+select{font:inherit;width:100%;padding:6px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.hb{display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:10px;align-items:center;margin:5px 0;font-size:14.5px}
+.hb .hv{display:flex;flex-direction:column;gap:3px}.hbar{display:block;min-width:34px;height:20px;border-radius:3px;position:relative}
+.hbar i{position:absolute;left:100%;top:0;line-height:20px;margin-left:6px;font-style:normal;font-size:13px;color:var(--ink,#33291E);white-space:nowrap}
+.hv{padding-right:46px}.hb.nv .hn{font-style:italic}.hb.nv .hbar{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 3px,transparent 3px 6px)}
+.hc{display:block;padding:2px 6px;border-radius:3px;text-align:right}
+@media(max-width:560px){.hb{grid-template-columns:1fr;gap:2px}}
+pre{overflow-x:auto;max-width:100%}
+
+</style>
+</head>
+<body>
+<div class="topbar" role="banner">
+  <nav aria-label="Sections">
+    <a href="#open">Home row</a><a href="#what">Recommenders</a><a href="#matrix">The matrix</a><a href="#pop">Baseline</a><a href="#item">Item-item</a><a href="#user">User-user</a><a href="#cold">Cold start</a><a href="#content">Content-based</a><a href="#regr">Regression</a><a href="#pipe">MovieLens pipeline</a><a href="#hybrid">Hybrid</a><a href="#recap">Recap</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Time Series &amp; Recommender System · Class 9</div>
+    <h1>Cold Start, Hot Takes: Collaborative, Content-Based and Hybrid Recommenders</h1>
+    <p>Build recommenders for a streaming service from its watch and rating data: a popularity baseline, item-item and user-user collaborative filtering, content-based filtering for new members and new films, a regression recommender on MovieLens-format data, and a hybrid that picks the right method for each person. Every one of them is judged on films that members went on to like.</p>
+    <div class="chips"><span class="chip">Case: ReelNest</span><span class="chip">1,200 members · 500 films</span><span class="chip">39,216 ratings · 99,026 watches</span></div>
+  </div>
+</header>
+
+<main>
+<section id="intro" style="padding-top:36px">
+  <div class="callout note"><b class="h">About the data</b>ReelNest is a young film streaming service. Its data comes as four files: <code>users.dat</code> (a member: UserID, Gender, Age code, Occupation code 0 to 20, Zip), <code>movies.dat</code> (a film: MovieID, Title with the year, Genres separated by |), <code>ratings.dat</code> (a star rating from 1 to 5 with a timestamp) and <code>watch_log.csv</code> (one watch: UserID, MovieID, WatchPercent, Timestamp). The first three use the MovieLens 1M layout, with <code>::</code> between fields. The data covers 1 November 2025 to 31 October 2026 and is simulated for teaching: it follows the MovieLens layout, but it is not the MovieLens dataset, and the members, films and numbers are not real. Age codes are the MovieLens ones: 1 means under 18, 18 means 18 to 24, 25 means 25 to 34, 35 means 35 to 44, 45 means 45 to 49, 50 means 50 to 55 and 56 means 56 or older.</div>
+</section>
+
+<section id="open">
+  <div class="kicker">1 · Cold open</div>
+  <h2>One home row for 1,200 people</h2>
+  <p>Farah heads product at ReelNest. The first thing every member sees is one row called <b>Popular on ReelNest</b>: the same ten films for all 1,200 people. Her team says the row is safe, because these are the films people like most. Farah has a different worry. A horror fan, a drama lover, a person who signed up ten minutes ago and fifteen brand new films are all being served by that one row. Is it doing its job?</p>
+  <p>Imagine today is <b>1 September 2026</b>. The system may use everything before today: 32,730 ratings. The 6,486 ratings from September and October stay hidden, and we use them to check our recommendations. A film counts as <b>liked</b> when it was rated 4 or 5.</p>
+  <div class="card viz"><span class="tag">Visualizer · the row everyone sees</span>
+    <div class="tw"><table id="o_row"></table></div>
+    <p class="sub" style="margin:6px 0 0">The row is mostly drama: eight of its ten films have Drama among their genres, and The Paper Ledger leads with 205 likes.</p>
+  </div>
+  <div class="card viz"><span class="tag">Visualizer · two members, two ways to fail</span>
+    <div class="btnrow" id="o_btns" role="group" aria-label="Member"><button data-k="neha" aria-pressed="true">Neha (member 936)</button><button data-k="brij" aria-pressed="false">Brij (member 297)</button></div>
+    <div class="grid2"><div><div class="ct">Most common genres among liked films</div><div id="o_mix"></div></div><div id="o_facts"></div></div>
+    <p id="o_msg" class="sub" style="margin:6px 0 0" aria-live="polite"></p>
+  </div>
+  <div class="callout"><b class="h">Two more people the row cannot serve</b>Member <b>1171</b> has watched nothing and rated nothing. The film <b>The Northern Station (2026)</b> (Adventure, Animation, Children's) has been watched by nobody. Any method that learns from behaviour has nothing to learn from here.</div>
+  <div class="faq"><b>Which should appear first on Neha's screen, and what would you put on the screen of member 1171?</b><br>For Neha: unwatched horror, or films liked by people who like what she likes. For member 1171 there is no behaviour yet, so only general popularity or facts about the person, such as age, can be used.</div>
+  <h3>The plan</h3>
+  <div class="grid3">
+    <div class="mini"><b>1</b> Describe the data as one large table of members against films.</div><div class="mini"><b>2</b> Set a baseline that any clever method has to beat.</div><div class="mini"><b>3</b> Recommend from behaviour: similar films, then similar members.</div>
+    <div class="mini"><b>4</b> Recommend from facts about people and films when behaviour is missing.</div><div class="mini"><b>5</b> Treat recommendation as a prediction problem.</div><div class="mini"><b>6</b> Combine the methods, and test once on the hidden two months.</div>
+  </div>
+</section>
+
+<section id="what">
+  <div class="kicker">2 · Background</div>
+  <h2>What a recommender does and how we got here</h2>
+  <p>A recommender system estimates how much a particular user would like a particular item (a rating, or a chance of liking), ranks the items by that estimate, and returns the top few as recommendations. Its purpose in a business is to keep the user engaged with the platform. Netflix, TikTok, Amazon and YouTube all rely on one. Think of a good librarian: she remembers what you enjoyed, glances at what people like you borrowed, and hands you three books out of fifty thousand. A recommender does that for millions of people at once.</p>
+  <h3>How the problem is set up</h3>
+  <p>There are <i>n</i> users U<sub>i</sub>, <i>i</i> = 1, …, <i>n</i>, and <i>m</i> items I<sub>j</sub>, <i>j</i> = 1, …, <i>m</i>. An item can be a product on Amazon, a film on Netflix or a song on Spotify. <b>Goal:</b> for user U<sub>i</sub>, suggest a list of items that the user will like, preferably in ranked order, using historical data.</p>
+  <p>This differs from the usual classification or regression task. The output is a ranked list per person, not one number or one label per row, and the scale is very large: millions or even billions of users and items.</p>
+  <div class="faq"><b>A spam filter and a film recommender both learn from past data. What is different about what they return?</b><br>The spam filter gives one label for one email. The recommender has to compare a huge number of items and return an ordered short list that is different for each person.</div>
+  <h3>How recommenders evolved</h3>
+  <div class="card viz"><span class="tag">Visualizer · three eras</span>
+    <div class="btnrow" id="e_btns" role="group" aria-label="Era"><button data-k="0" aria-pressed="true">Before 2007</button><button data-k="1" aria-pressed="false">2007 to 2015</button><button data-k="2" aria-pressed="false">After 2015</button></div>
+    <div id="e_body" aria-live="polite"></div>
+  </div>
+  <p>The winning Netflix Prize entry blended many models, and matrix factorisation was one of its central ideas. Matrix factorisation describes every user and every item with a short list of learned numbers. The older methods in this class are still widely used, often as the first stage of a larger system.</p>
+  <div class="card quiz" data-q="0"></div>
+</section>
+
+<section id="matrix">
+  <div class="kicker">3 · The data</div>
+  <h2>The user-item matrix A, sparsity and vectors</h2>
+  <p>The data of a recommender is written as a matrix <i>A</i> with one row per user and one column per item. The element A<sub>ij</sub> records the interaction of user U<sub>i</sub> with item I<sub>j</sub>, so <i>A</i> is an <i>n</i> × <i>m</i> matrix. An interaction is any sign of interest, and what we store depends on the product:</p>
+  <div class="tw"><table><tr><th>Interaction</th><th>Type of value</th></tr><tr><td>liked a YouTube video</td><td>binary</td></tr><tr><td>percentage of a song listened to on Spotify</td><td>real number</td></tr><tr><td>spent 2 minutes reading about a product on Amazon</td><td>event or duration</td></tr><tr><td>star rating of a film</td><td>number on a scale</td></tr><tr><td>bought the product or not</td><td>binary</td></tr></table></div>
+  <p>Picture a giant attendance register: names go down the side, films go across the top, and a mark appears only where that person met that film. With <code>pivot</code>, ReelNest's ratings become a 1,200 × 500 matrix (members × films).</p>
+  <div class="card viz"><span class="tag">Visualizer · a corner of A</span>
+    <div class="tw"><table id="m_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Seven members against the six films of the popular row (film numbers on top); a dot is an empty cell. Brij (297) gave film 109 four stars and film 469 five stars. Member 1171, the newcomer, has an empty row.</p>
+  </div>
+  <div class="callout"><b class="h">Important</b>An empty cell means we do not know. It does not mean the person disliked the item. Nobody can watch everything: a YouTube user living in New Delhi may never see any German videos because of the language, so all those cells in that row stay empty.</div>
+  <div class="faq"><b>Neha has no rating for most films. Name two different reasons for an empty cell.</b><br>She never saw the film, or she saw it and did not rate it. In neither case do we know that she dislikes it.</div>
+  <h3>Sparsity</h3>
+  <p>The <b>sparsity</b> of a matrix is the share of its cells that are empty:</p>
+  <div class="eq">sparsity = 1 − (number of filled cells) / (<i>n</i> × <i>m</i>)</div>
+  <div class="card viz"><span class="tag">Visualizer · how empty is A?</span>
+    <div class="btnrow" id="sp_btns" role="group" aria-label="Matrix"><button data-k="0" aria-pressed="true">Ratings</button><button data-k="1" aria-pressed="false">Watches</button></div>
+    <div class="kpi" id="sp_kpi" aria-live="polite"></div>
+    <div class="ct" style="margin-top:12px">The first 40 members against the first 60 films (filled ratings in orange)</div><div id="sp_grid"></div>
+    <p class="sub" style="margin:6px 0 0">The rating matrix has 32,730 filled cells out of 600,000, so it is 94.5% empty. The watch matrix is fuller, 13.7% filled, because many watches are never rated. Real services are far emptier.</p>
+  </div>
+  <div class="card viz"><span class="tag">Visualizer · real-world scale</span>
+    <div class="ctrl"><div><label for="sc_s">Service size</label><select id="sc_s"><option value="0">YouTube-sized: 10⁹ users, 10⁸ videos, 1,000 interactions each</option><option value="1">Netflix Prize data: 480,000 users, 18,000 films, about 100 million ratings</option></select></div></div>
+    <div class="kpi" id="sc_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">A YouTube-sized service has about 10⁹ users and 10⁸ videos, which is 10¹⁷ cells. If a user has interacted with about 1,000 videos, only 10¹² cells are filled: 1 in 100,000. Even the Netflix Prize data, small by comparison, was only about 1.2% filled.</p>
+  </div>
+  <div class="faq"><b>Should we not fill in the empty cells first, to fix the sparsity?</b><br>There is nothing to fix. A person has rated a few films, and we must find new films they would like. Estimating what belongs in those empty cells is the problem we are paid to solve.</div>
+  <h3>User vectors and item vectors from A</h3>
+  <p>Every algorithm needs numbers that describe a user and an item, and <i>A</i> already holds them: the <b>user vector</b> of U<sub>i</sub> is the <i>i</i>-th row of <i>A</i>, with length <i>m</i>, one entry per item; the <b>item vector</b> of I<sub>j</sub> is the <i>j</i>-th column, with length <i>n</i>, one entry per user. Where there is no interaction we put 0. This is crude, but it gives us something to compare, much like a bag of words describes a document by which words appear in it.</p>
+  <div class="kpi"><div><b>Neha's user vector</b><span>500 entries, 22 non-zero</span></div><div><b>The Paper Ledger's item vector</b><span>1,200 entries, 217 non-zero</span></div></div>
+  <p>Methods that build these vectors from the interactions in <i>A</i> and compare them are called <b>collaborative filtering</b>: members help each other without knowing it.</p>
+</section>
+
+<section id="pop">
+  <div class="kicker">4 · The baseline</div>
+  <h2>The popularity baseline, implicit and explicit feedback</h2>
+  <p>Before building anything personal we need two things: a test that all methods share, and a baseline to beat.</p>
+  <p><b>The test: hit rate at 10.</b> For each member, recommend 10 films they have not watched before 1 September. Then look at the hidden two months. If at least one of the 10 is a film the member went on to rate 4 or 5, that member is a hit.</p>
+  <div class="eq">hit rate at 10 = (members with at least one hit) / (members tested)</div>
+  <p>Think of ten tickets per person, and one question: did at least one of the ten turn out to be a film they watched and liked? We also report <b>hits per list</b>, the average number of such films in the ten, and <b>films shown</b>, how many different films appear across all lists. The test covers <b>1,045 members</b>: those with some watch history and at least one liked film in the hidden months.</p>
+  <div class="callout note"><b class="h">Note</b>This offline test can only reward films that members actually found by 31 October, under the old popular row. A film they would have loved but never saw counts as a miss. A live trial is the final judge.</div>
+  <h3>Four ways to say "popular"</h3>
+  <div class="card viz"><span class="tag">Visualizer · popularity, four definitions</span>
+    <div class="ctrl"><div><label for="p_m">Show</label><select id="p_m"><option value="0">Hit rate at 10</option><option value="1">Hits per list</option><option value="2">Films shown</option></select></div></div>
+    <div id="p_chart"></div>
+    <p class="sub" style="margin:6px 0 0">Most liked wins, so the number to beat is <b>0.295</b>. The plain average does worst: a high average says little about how many people will choose to watch a film. Popularity is cheap, hard to break and works for a brand new member. Its weakness shows in the last measure: only 48 of 500 films ever appear.</p>
+  </div>
+  <p>The <b>damped average</b> gives every film <i>k</i> = 50 imaginary ratings at the overall average r̄, so a film with few ratings cannot jump to the top on luck:</p>
+  <div class="eq">damped<sub>j</sub> = ( n<sub>j</sub> · mean<sub>j</sub> + <i>k</i> · r̄ ) / ( n<sub>j</sub> + <i>k</i> )</div>
+  <div class="card viz"><span class="tag">Visualizer · damping explorer</span>
+    <div class="ctrl"><div><label for="d_k">Imaginary ratings k: <output id="d_ko"></output></label><input id="d_k" type="range" min="0" max="300" step="10" value="50"></div></div>
+    <div class="tw"><table id="d_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">At <i>k</i> = 0 the top is the plain average, led by The Last Ledger (4.66 from 74 ratings). At <i>k</i> = 50 The Paper Ledger, with 217 ratings, moves from fifth place to first. A larger <i>k</i> trusts the film's own ratings less. Computed from the 32,730 ratings before 1 September; the hit rates above use <i>k</i> = 50.</p>
+  </div>
+  <h3>Implicit and explicit feedback</h3>
+  <div class="tw"><table><tr><th></th><th>Explicit feedback</th><th>Implicit feedback</th></tr>
+    <tr><td>What it is</td><td>the user tells us: stars, thumbs up, a review</td><td>we observe behaviour: plays, watch time, clicks, purchases</td></tr>
+    <tr><td>How much there is</td><td>little, since most people do not rate</td><td>a great deal</td></tr>
+    <tr><td>Negative signal</td><td>yes, a 1 star rating</td><td>weak, since not clicking is not a clear "no"</td></tr>
+    <tr><td>Noise</td><td>lower, though people rate selectively</td><td>higher: a film may be left playing</td></tr></table></div>
+  <div class="faq"><b>Which kind of feedback is a 2 minute read of a product page?</b><br>Implicit. The user did not state an opinion; we observed behaviour and read interest into it.</div>
+  <div class="card viz"><span class="tag">Visualizer · watch percentage against stars</span>
+    <div class="tw"><table id="x_tab"></table></div>
+    <div class="kpi" id="x_kpi"></div>
+    <p class="sub" style="margin:6px 0 0">ReelNest holds 82,474 watches before 1 September, and 60.3% of them have no rating. Watch percentage and stars move together: most films stopped in the first quarter got 1 to 3 stars, and most films watched past 90% got 4 or 5. The exceptions matter. Implicit feedback is a useful clue, not a confession.</p>
+  </div>
+  <div class="card quiz" data-q="1"></div>
+</section>
+
+<section id="item">
+  <div class="kicker">5 · Collaborative filtering</div>
+  <h2>Item-item collaborative filtering</h2>
+  <p>Suppose a user bought items I<sub>10</sub> and I<sub>12</sub>. We find the items most similar to I<sub>10</sub>, and the items most similar to I<sub>12</sub>. An item that shows up in both lists is a strong candidate. It is nearest neighbours, applied to items. Everyday examples: someone who listens to Lata Mangeshkar may be offered Asha Bhosle, and someone who watched Mission Impossible 2 may be offered John Wick.</p>
+  <h3>Cosine similarity</h3>
+  <p>Two items are similar when the same users show interest in them. We compare their item vectors with cosine similarity:</p>
+  <div class="eq">S<sub>ij</sub> = sim(I<sub>i</sub>, I<sub>j</sub>) = ( I<sub>i</sub><sup>T</sup> I<sub>j</sub> ) / ( ‖I<sub>i</sub>‖ ‖I<sub>j</sub>‖ )</div>
+  <p>The top counts what the two vectors share. The bottom corrects for size, so a film liked by thousands does not look similar to everything. With only 0s and 1s the value lies between 0 (no shared fans) and 1 (the same fans).</p>
+  <div class="card viz"><span class="tag">Visualizer · cosine calculator</span>
+    <div class="ctrl"><div><label for="k_p">Fans of film P: <output id="k_po"></output></label><input id="k_p" type="range" min="1" max="30" value="4"></div><div><label for="k_q">Fans of film Q: <output id="k_qo"></output></label><input id="k_q" type="range" min="1" max="30" value="2"></div><div><label for="k_b">Fans of both: <output id="k_bo"></output></label><input id="k_b" type="range" min="0" max="30" value="2"></div></div>
+    <div class="kpi" id="k_kpi" aria-live="polite"></div>
+    <p id="k_msg" class="sub" style="margin:6px 0 0"></p>
+  </div>
+  <p>With six members, X liked by four of them, Y by two (both among X's fans) and Z by the two others: sim(X, Y) = 2/(√4 · √2) = 0.707, sim(X, Z) = 0 because nobody is shared, and sim(X, X) = 1. <code>cosine_similarity</code> from scikit-learn computes the same values for every pair at once.</p>
+  <h3>From pairs to a similarity matrix</h3>
+  <p>Computing S<sub>ij</sub> for every pair gives the <b>item-item similarity matrix</b> <i>S</i><sub>i</sub> of size <i>m</i> × <i>m</i>. We build it from the <b>liked matrix</b>: 1 if the member rated the film 4 or 5, else 0. A 1 star rating should not make two films look alike. For ReelNest the matrix is 500 × 500, with a zero diagonal so that a film never recommends itself.</p>
+  <div class="card viz"><span class="tag">Visualizer · nearest films</span>
+    <div class="btnrow" id="n_btns" role="group" aria-label="Film"><button data-k="The Broken Clock" aria-pressed="true">The Broken Clock</button><button data-k="The Wandering Letter" aria-pressed="false">The Wandering Letter</button></div>
+    <div class="tw"><table id="n_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">All five neighbours of the horror film The Broken Clock are horror films, and the neighbours of The Wandering Letter are all drama or part drama.</p>
+  </div>
+  <div class="callout"><b class="h">Important</b>We never told the method what horror is. It saw only who liked what. Shared fans carry the genre, and other things that no label describes.</div>
+  <h3>Turning similarity into recommendations</h3>
+  <p>For a member, score every film by adding its similarity to each film the member liked, then recommend the best films not yet watched:</p>
+  <div class="eq">score(<i>i</i>, <i>j</i>) = Σ<sub><i>l</i> ∈ liked by <i>i</i></sub> S<sub><i>lj</i></sub></div>
+  <div class="card viz"><span class="tag">Visualizer · why this film?</span>
+    <div class="btnrow" id="r_btns" role="group" aria-label="Member"><button data-k="936" aria-pressed="true">Neha (936)</button><button data-k="297" aria-pressed="false">Brij (297)</button></div>
+    <div class="tw"><table id="r_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Neha now gets horror and animation, and every line has a reason, for example The Lost Season because she liked The Burning Engine. Brij gets five drama films he has not watched, led by The Paper Ledger. Two members, two different rows, from the same table.</p>
+  </div>
+  <div class="faq"><b>Why can a film that is in both of Brij's neighbour lists rise to the top?</b><br>Its score is a sum, so similarity to several liked films adds up.</div>
+  <div class="card viz"><span class="tag">Visualizer · first honest score</span>
+    <div id="i_chart"></div>
+    <p class="sub" style="margin:6px 0 0">Item-item filtering scores a hit rate of <b>0.390</b> against 0.295 for the popular row, with 0.514 hits per list against 0.344. It also shows 248 different films instead of 48. Item-to-item collaborative filtering was introduced at Amazon in 1998, and the same basic idea sits under large systems such as YouTube's, with many more layers on top.</p>
+  </div>
+  <h3>Which signal should fill the matrix?</h3>
+  <p>We used star ratings. We could instead put a 1 wherever the member watched the film, or watched enough of it.</p>
+  <div class="card viz"><span class="tag">Visualizer · what counts as a 1?</span>
+    <div class="ctrl"><div><label for="g_m">Show</label><select id="g_m"><option value="0">Hit rate at 10</option><option value="1">Ones in the matrix</option><option value="2">Films shown</option></select></div></div>
+    <div id="g_chart"></div>
+    <p class="sub" style="margin:6px 0 0">Counting any play barely beats the popular row and shows only 57 films, because a play that was abandoned says little. Asking for 90% watched gives the best result, 0.432, ahead of star ratings (0.390), with more ones to learn from. The definition of a 1 matters as much as the algorithm.</p>
+  </div>
+  <div class="callout note"><b class="h">Note</b>We compared the thresholds on the same two months we report. Picking the winner this way flatters it, so a real team would choose the threshold on an earlier month. We keep star ratings for the rest of the class, so that every method uses the same signal.</div>
+  <details><summary>Practice · Choose the watch threshold fairly</summary><div class="dbody">
+    <p>The 90% threshold was picked by looking at the test months. We need a choice that does not peek.</p>
+    <ol><li>Prompt an AI assistant: "I have pandas tables watch and ratings with columns UserID, MovieID, Date, plus WatchPercent and Rating, and item-item collaborative filtering with cosine similarity. Write code that builds the matrix from watches before 1 August 2026, tries thresholds 50, 60, 70, 80, 90 and 95 percent, and scores hit rate at 10 on films rated 4 or 5 during August only, excluding films already watched before 1 August."</li>
+    <li><b>Verify, do not trust:</b> first point the code at 1 September and the hidden two months. At 50, 75 and 90 percent it must give 0.372, 0.410 and 0.432. Then check that nothing dated in August is used to build the August similarity matrix.</li>
+    <li><b>Integrate:</b> add the August table to the notebook, pick the winner from it, and report its September to October hit rate once.</li></ol>
+    <p style="margin:0"><b>Reflect:</b> did August choose the same threshold as the test months? If two thresholds are close, what else would you consider before choosing?</p></div></details>
+  <div class="card quiz" data-q="2"></div>
+</section>
+
+<section id="user">
+  <div class="kicker">6 · Collaborative filtering, the other way</div>
+  <h2>User-user collaborative filtering and offline computation</h2>
+  <p>Now turn the idea around. Instead of similar items, find similar users and recommend what they engaged with. The vectors are the rows of <i>A</i>, and the similarity matrix <i>S</i><sub>u</sub> has size <i>n</i> × <i>n</i>. To choose a restaurant, you ask the three friends whose taste is closest to yours, and you go where most of them have been.</p>
+  <div class="card viz"><span class="tag">Visualizer · a small example</span>
+    <div class="tw"><table id="u_tab"></table></div>
+    <div id="u_sim" class="kpi"></div>
+    <p class="sub" style="margin:6px 0 0">Our user U<sub>i</sub> bought I10 and I18. U10 and U26 have a similarity of 0.707 to our user, and U58 has 0.5. Among items our user does not have, I12 was bought by all 3 neighbours, while I20 and I26 were bought by 1 each, so the frequency approach recommends <b>I12</b>. A refinement is to count each neighbour with a weight equal to their similarity.</p>
+  </div>
+  <p>On ReelNest the same idea reads as a formula, where N<sub>K</sub>(<i>i</i>) is the set of the <i>K</i> users most similar to user <i>i</i>, and L<sub>vj</sub> is 1 if user <i>v</i> liked film <i>j</i>:</p>
+  <div class="eq">score(<i>i</i>, <i>j</i>) = Σ<sub><i>v</i> ∈ N<sub>K</sub>(<i>i</i>)</sub> S<sup>u</sup><sub><i>iv</i></sub> · L<sub><i>vj</i></sub></div>
+<pre><code>S_user = cosine_similarity(liked)               # compare rows, so members
+np.fill_diagonal(S_user, 0)                     # a member is not their own neighbour
+
+def user_user_scores(K):
+    scores = np.zeros_like(liked)
+    for u in range(len(user_ids)):
+        neighbours = np.argsort(-S_user[u], kind="stable")[:K]          # the K most similar members
+        scores[u] = S_user[u, neighbours] @ liked[neighbours]           # similarity x liked, summed
+    return scores</code></pre>
+  <div class="card viz"><span class="tag">Visualizer · how many neighbours?</span>
+    <div class="btnrow" id="uk_btns" role="group" aria-label="Neighbours"><button data-k="1" aria-pressed="true">K = 10</button><button data-k="2" aria-pressed="false">K = 50</button><button data-k="3" aria-pressed="false">K = 100</button></div>
+    <div id="uk_chart"></div><div class="kpi" id="uk_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">With only 10 neighbours the advice rests on a handful of people: the lists are very varied (447 films shown) but score below the popular row. More neighbours give steadier counts and a higher hit rate, while the variety shrinks as the lists drift towards what everyone likes. Bars compare with the popular row and item-item.</p>
+  </div>
+  <div class="faq"><b>What would happen if K were every user in the data?</b><br>Nearly everyone would count, so the scores would move towards plain popularity.</div>
+  <h3>Offline computation</h3>
+  <p>A similarity matrix is expensive to build, and a member cannot wait for it. So the work is split:</p>
+  <div class="grid2"><div class="mini"><b>Offline: nightly or weekly</b>Compute the similarities from the latest data and store them.</div><div class="mini"><b>Online: at the moment of login</b>Look up the stored neighbours, add up scores, remove watched films, show the top few.</div></div>
+  <div class="card viz"><span class="tag">Visualizer · why only the closest neighbours are kept</span>
+    <div class="btnrow" id="o2_btns" role="group" aria-label="Service"><button data-k="0" aria-pressed="true">ReelNest films</button><button data-k="1" aria-pressed="false">ReelNest members</button><button data-k="2" aria-pressed="false">100 million videos</button><button data-k="3" aria-pressed="false">1 billion users</button></div>
+    <div class="kpi" id="o2_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">For ReelNest both tables are small. For 100 million videos a full item table would need 10¹⁶ values, about 80 million GB, so large systems keep only the closest few neighbours of each item and compute them approximately, on many machines. Keeping 50 per film would shrink ReelNest's table from 250,000 values to 25,000. Values are stored as 8 bytes each.</p>
+  </div>
+  <div class="faq"><b>If similarities are rebuilt every Sunday, can a film watched on Tuesday still change what a member sees on Tuesday night?</b><br>Yes. The stored similarities are old, but the member's own row is read at request time, so the new film can add its neighbours to the scores. Only a brand new film has to wait.</div>
+  <details><summary>Practice · Keep only the closest neighbours</summary><div class="dbody">
+    <p>A full similarity table does not scale. How much quality is lost when each film keeps only its K closest films?</p>
+    <ol><li>Prompt an AI assistant: "In NumPy I have S_item, a 500 by 500 cosine similarity matrix with zero diagonal, and liked, a 1200 by 500 matrix. Write a function that keeps only the K largest values in each column of S_item, sets the rest to zero, and returns liked @ S_new. Do not modify S_item."</li>
+    <li><b>Verify, do not trust:</b> with K = 499 your evaluate result must be exactly the item-item row, 0.390 hit rate and 248 films shown. Also check that <code>(S_new &gt; 0).sum(axis=0).max()</code> is never above K.</li>
+    <li><b>Integrate:</b> add a table for K = 10, 20, 50, 200 and 499 with hit rate, films shown and the number of stored values.</li></ol>
+    <div class="tw" id="t2_wrap"><table id="t2_tab"></table></div>
+    <p style="margin:0"><b>Reflect:</b> which K would you ship, and what are you trading for the smaller table? (Table above: one run of this check, shown so that you can compare yours. Values stored are the non-zero entries left.)</p></div></details>
+</section>
+
+<section id="cold">
+  <div class="kicker">7 · Choosing a method</div>
+  <h2>When to use which, and the cold start problem</h2>
+  <p>The flaw of user-user filtering: people change. Someone who watched only comedies in spring may be deep into thrillers by autumn, so yesterday's neighbours stop being neighbours. The ratings an item receives tend to settle after an initial period.</p>
+  <div class="card viz"><span class="tag">Visualizer · who changes more, films or people?</span>
+    <div class="kpi" id="sh_kpi"></div>
+    <p class="sub" style="margin:6px 0 0">The history is split into a first and a second half. Between them a film's average rating moved by 0.20 stars and a member's average by 0.25. For 19% of members the genre mix changed a lot (cosine below 0.6 between halves). In ReelNest, films are steadier than people. Averages use films and members with at least 10 ratings in each half.</p>
+  </div>
+  <h3>Rule of thumb</h3>
+  <p>Prefer item-item filtering when there are more users than items (<i>n</i> &gt; <i>m</i>) and item ratings do not change much after the early period. Both hold at ReelNest: 1,200 members, 500 films.</p>
+  <div class="tw"><table><tr><th></th><th>Item-item</th><th>User-user</th></tr>
+    <tr><td>Table to store</td><td><i>m</i> × <i>m</i></td><td><i>n</i> × <i>n</i></td></tr>
+    <tr><td>Works best when</td><td>users outnumber items, items are stable</td><td>items outnumber users or change fast, tastes are steady</td></tr>
+    <tr><td>Freshness</td><td>can be rebuilt less often</td><td>needs frequent rebuilding</td></tr>
+    <tr><td>Explanation to the user</td><td>"because you liked ..."</td><td>"people like you watched ..."</td></tr>
+    <tr><td>ReelNest hit rate</td><td>0.390</td><td>0.388 at best (K = 100)</td></tr></table></div>
+  <div class="callout note"><b class="h">Note</b>On this test the two methods are nearly level. We choose item-item for the steadier and smaller table, not for a large gain in accuracy.</div>
+  <h3>The cold start problem</h3>
+  <p>Walk into a new city and ask a stranger to suggest dinner for you. They know nothing about you, so they can only name what is popular. Our recommender is that stranger on your first day. <b>Cold start</b> is the problem of recommending when there is little or no interaction data. It comes in three forms:</p>
+  <div class="card viz"><span class="tag">Visualizer · three cold starts</span>
+    <div class="btnrow" id="cs_btns" role="group" aria-label="Case"><button data-k="0" aria-pressed="true">New user</button><button data-k="1" aria-pressed="false">New item</button><button data-k="2" aria-pressed="false">New community</button></div>
+    <div id="cs_body" aria-live="polite"></div>
+  </div>
+  <p>For the new member (1171) the row sums to 0, every item-item score is 0 and every user similarity is 0. The "top 5" item-item returns is just films 1 to 5, an accident of ordering. For the new film, The Northern Station, the column is empty, it is similar to nothing and can never be recommended. Collaborative filtering has nothing to say in either case.</p>
+  <div class="card quiz" data-q="3"></div>
+</section>
+
+<section id="content">
+  <div class="kicker">8 · Metadata</div>
+  <h2>Content-based filtering with metadata</h2>
+  <p>When <i>A</i> is empty for someone, use facts about them. Data that describes a user or an item, separate from their interactions, is called <b>metadata</b>. The first fallback is popularity or frequency: recommend what most people use. It is vague. Metadata lets us narrow it.</p>
+  <h3>New user: what can we know on day one?</h3>
+  <div class="tw"><table><tr><th>Metadata</th><th>What it may suggest</th></tr>
+    <tr><td>location, from the IP address or asked at sign-up</td><td>what others nearby order; Swiggy can lead with idli and dosa in South India</td></tr>
+    <tr><td>gender</td><td>some categories, such as clothing and accessories</td></tr>
+    <tr><td>age</td><td>genres and categories that differ across age groups</td></tr>
+    <tr><td>payment card type</td><td>spending habits, limit and brands</td></tr>
+    <tr><td>device</td><td>the price range a person may be comfortable with</td></tr></table></div>
+  <div class="callout"><b class="h">Important</b>Metadata can carry unfair assumptions. Device, card type or gender may act as a stand-in for income or identity. Collect only what the user agreed to share, check the effect on different groups, and drop a guess as soon as real behaviour arrives.</div>
+  <p>These facts form a user vector of dimension <i>d′</i>. Comparing those vectors gives <b>user-user content filtering</b>. A shop assistant who sees a first-time customer uses what is visible and asks a question or two: it is a starting guess, to be corrected quickly.</p>
+  <div class="card viz"><span class="tag">Visualizer · one fact changes the screen</span>
+    <div class="btnrow" id="a_btns" role="group" aria-label="Age code"><button data-k="18" aria-pressed="true">Age code 18</button><button data-k="50" aria-pressed="false">Age code 50</button></div>
+    <div class="tw"><table id="a_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Most liked films among members of each age code. Age code 18 leans to animation, action and horror. Age code 50 is led by drama. This is popularity within a segment.</p>
+  </div>
+  <p>Using gender, age and occupation, each member becomes a vector of <b>30 zero-one features</b>. For member 1171 three are switched on: Gender_M, Age_25 and Occupation_18. We find the 50 most similar members who have history and recommend what they liked. Note that <i>A</i> plays no part in deciding who is similar; it is used only afterwards, to see what those neighbours liked.</p>
+  <p>Does it help? For a fair test we divide members into five groups. One group at a time is treated as new: its history is hidden, and its first screen is checked against all the films those members liked during the year. This is a different question from the two month test, so do not compare these numbers with 0.295.</p>
+  <div class="card viz"><span class="tag">Visualizer · the first screen of a new member</span>
+    <div id="fs_chart"></div>
+    <p class="sub" style="margin:6px 0 0">The age group helps a little (0.792 against 0.770). The more elaborate neighbour search does worse than plain popularity (0.756): three coarse facts say little about taste, and 50 people are a small crowd to count from. Start simple, and test every extra fact.</p>
+  </div>
+  <h3>New item: describe it</h3>
+  <p>A new product on Amazon arrives with a description (which a bag of words can turn into numbers), a price and a category; a film arrives with genres, year and cast. These form an item vector of dimension <i>d</i>. Comparing item vectors gives <b>item-item content filtering</b>: find older items like the new one, and show it to the users who liked those, until it has collected its own interactions. It is called content-based because the similarity comes from the content of users and items, and not from A<sub>ij</sub>.</p>
+  <div class="card viz"><span class="tag">Visualizer · a new film finds its first audience</span>
+    <p style="margin:0 0 8px">The Northern Station (2026) · Adventure, Animation, Children's. Closest older films by genre:</p>
+    <div class="tw"><table id="nf_tab"></table></div>
+    <div class="ct" style="margin-top:12px">Test: 40 pretend-new films, each shown to 100 members (4,000 suggestions)</div><div id="nf_chart"></div>
+    <p class="sub" style="margin:6px 0 0">To measure this, 40 well-watched films are pretended to have been added on 1 September: their past ratings are hidden, each is offered to 100 members, and we count how many of them went on to like it. Collaborative filtering cannot rank anyone for these films. Random members would produce about 32 likes and content-based filtering produced 76, which is 2.4 times random. Genres alone are enough to get a new film in front of better-matched people.</p>
+  </div>
+  <p>Content-based filtering also works for existing members: describe a member by the genres of the films they liked, and compare that profile with each film. For members with history, genre-only content filtering scores <b>0.161</b>, well below the popular row (0.295) and item-item (0.390). It spreads attention over 423 films, but twelve genre flags cannot tell a good drama from a weak one.</p>
+  <div class="tw"><table><tr><th></th><th>Content-based</th><th>Collaborative filtering</th></tr>
+    <tr><td>Pros</td><td>needs no data about other users, so it scales to many users; can serve specific, niche interests; handles new items</td><td>needs no domain knowledge, since it learns from behaviour; can surprise the user with something outside their usual choices (serendipity); needs no extra features</td></tr>
+    <tr><td>Cons</td><td>features are hand-built and need domain knowledge; only as good as those features; tends to stay in the same categories</td><td>fails at cold start for new users, new items and new communities</td></tr></table></div>
+  <div class="faq"><b>User-user similarity appears in both. So which is it?</b><br>Look at what the vector is made of. If it is the row of <i>A</i>, meaning behaviour, it is collaborative filtering. If it is facts about the person or the item, it is content-based. User-user and item-item similarity exist in both families.</div>
+</section>
+
+<section id="regr">
+  <div class="kicker">9 · Supervised view</div>
+  <h2>Recommendation as regression or classification</h2>
+  <p>We can also turn recommendation into ordinary supervised learning. Take the <i>d′</i> user features and the <i>d</i> item features, put them side by side as one row, and use A<sub>ij</sub> as the label, for example a rating of 4. Train rows come from the non-empty cells of <i>A</i>. Predicting the rating is <b>regression</b>. Predicting liked or not liked (bought or not) is <b>classification</b>.</p>
+  <p>It is a marks predictor: give it a description of the student and of the exam, and it guesses the score. To find a student's best ten exams, you must ask it about every exam there is.</p>
+  <div class="card viz"><span class="tag">Visualizer · one table, two targets</span>
+    <div class="kpi" id="rg_kpi"></div>
+    <p class="sub" style="margin:6px 0 0">The training rows are the non-empty cells of <i>A</i>: 32,730 of 600,000. The same table serves both tasks: <code>Rating</code> as a regression target with an average of 3.80, or <code>Liked</code> as a classification target with 64.3% ones. Because the rows use metadata and the labels come from <i>A</i>, this is already a hybrid of sorts: a new user has metadata, so the model can score films for them.</p>
+  </div>
+  <h3>The limits</h3>
+  <div class="card viz"><span class="tag">Visualizer · every item must be scored</span>
+    <div class="btnrow" id="lm_btns" role="group" aria-label="Service"><button data-k="0" aria-pressed="true">ReelNest, every member</button><button data-k="1" aria-pressed="false">One member, 1 million films</button><button data-k="2" aria-pressed="false">Netflix Prize size</button></div>
+    <div class="kpi" id="lm_kpi" aria-live="polite"></div>
+    <p class="sub" style="margin:6px 0 0">To pick the top 10, the model must predict every item for that user. Doing this at login is not practical for a large catalogue.</p>
+  </div>
+  <div class="tw"><table><tr><th>Limit</th><th>Why it matters</th></tr>
+    <tr><td>every item must be scored for every user</td><td>too slow for large catalogues, unless a cheaper step first picks a few hundred candidates</td></tr>
+    <tr><td>labels exist only where the user chose to watch and rate</td><td>the model learns "how much, if watched", not "will they watch"</td></tr>
+    <tr><td>features must be designed</td><td>the model cannot use what the columns do not describe</td></tr></table></div>
+  <h3>Three families of recommenders</h3>
+  <div class="tw"><table><tr><th>Family</th><th>Learns from</th><th>Strong at</th><th>Weak at</th></tr>
+    <tr><td>Content-based</td><td>metadata</td><td>cold start</td><td>variety and fine taste</td></tr>
+    <tr><td>Collaborative filtering</td><td>the matrix <i>A</i>, no feature work</td><td>members and items with history</td><td>cold start</td></tr>
+    <tr><td>Hybrid</td><td>both</td><td>covering each other's gaps</td><td>more moving parts</td></tr></table></div>
+  <div class="card quiz" data-q="4"></div>
+</section>
+
+<section id="pipe">
+  <div class="kicker">10 · A MovieLens-style project</div>
+  <h2>A regression recommender on MovieLens-format data</h2>
+  <p>MovieLens is a widely used public dataset of film ratings. ReelNest's files have the same layout, so this pipeline reads like a MovieLens project. The steps are: genre features, user features, scaling, a model, and RMSE.</p>
+  <div class="grid2">
+    <div class="mini"><b>Step 1 · film features</b>A film can have several genres, so we make one 0 or 1 column per genre (12 flags) and pull the release year out of the title: 13 numbers per film. Film 3, The Lost Compass, has a 1 under both Crime and Thriller.</div>
+    <div class="mini"><b>Step 2 · member features</b>Age, Male and one column for each of the 21 occupation codes: 23 numbers per member. Occupation is a category, so code 20 is not "more" than code 2, and one column per code is the right encoding.</div>
+    <div class="mini"><b>Step 3 · join and scale</b>The training table has the 32,730 ratings before 1 September and the test table the 6,486 after it, with 36 features. Year is near 2,014 while Male is 0 or 1, so <code>StandardScaler</code> gives every column mean 0 and standard deviation 1.</div>
+    <div class="mini"><b>Step 4 · model and RMSE</b>Linear regression, with predictions clipped to the range 1 to 5. RMSE is the typical size of the error in stars.</div>
+  </div>
+  <div class="eq">z = (x − μ) / σ &nbsp;&nbsp;&nbsp;&nbsp; RMSE = √( (1/N) Σ<sub>(i,j)</sub> ( A<sub>ij</sub> − Â<sub>ij</sub> )² )</div>
+  <div class="callout"><b class="h">Important</b>μ and σ are learned from the training rows only, then applied to the test rows. For plain linear regression scaling does not change the predictions, but it makes coefficients comparable, and many other models depend on it.</div>
+  <div class="card viz"><span class="tag">Visualizer · is 0.974 good?</span>
+    <div id="rm_chart"></div>
+    <p class="sub" style="margin:6px 0 0">Test RMSE, in stars. An RMSE of 0.974 on a 1 to 5 scale cannot be judged alone; against the baselines it is poor. Train RMSE is 0.949. The model barely beats guessing one number for everything and loses to the film average, which knows how good each film is. Genres cannot tell us that.</p>
+  </div>
+  <h3>Step 5: look at the recommendations</h3>
+  <p>An RMSE says nothing about the list a person sees. Score every film for every member (600,000 rows) and look at the best five.</p>
+  <div class="card viz"><span class="tag">Visualizer · same list for different people</span>
+    <div class="btnrow" id="lb_btns" role="group" aria-label="Member"><button data-k="936" aria-pressed="true">Neha (936)</button><button data-k="297" aria-pressed="false">Brij (297)</button></div>
+    <div class="tw"><table id="lb_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">Best 5 films before removing watched ones. Neha, a young horror fan, and Brij, a drama lover, get the same five films, all drama. Only the predicted numbers differ, 3.99 against 4.08. The Monsoon Clock and The Frozen Lantern are new films nobody has watched, placed on top from their genre and year alone. Across all 1,045 test members there is exactly one top-10 order before watched films are removed.</p>
+  </div>
+  <p>The reason is the shape of a linear model:</p>
+  <div class="eq">Â<sub>ij</sub> = w<sub>0</sub> + w<sub>u</sub><sup>T</sup> x<sub>user <i>i</i></sub> + w<sub>m</sub><sup>T</sup> x<sub>film <i>j</i></sub></div>
+  <p>The user part adds the same amount to every film, so it can never change which film comes first.</p>
+  <div class="callout"><b class="h">Important</b>To personalise, a model needs a way to combine user and film: a feature built from both, or a model that learns combinations.</div>
+  <h3>Two repairs</h3>
+  <p><b>Repair 1: history features.</b> We add each member's average, each film's average, and a <code>taste_match</code>: how far above their own average this member usually rates the genres of this film. To avoid leaking the answer into the features, we compute them from the older half of the history and train on ratings from the newer half (16,365 rows). With only three features the test RMSE falls to <b>0.795</b>, far better than the film average (0.904). Per standard deviation, the member average (0.346) and film average (0.341) carry the most weight, and taste_match (0.133) is the part that differs from person to film.</p>
+  <p><b>Repair 2: a model that learns combinations.</b> A random forest (50 trees, at least 20 rows per leaf) can split on age and then on genre, using the same metadata as before. Its train RMSE is 0.869 and its test RMSE 0.931.</p>
+  <div class="card viz"><span class="tag">Visualizer · error is not the same as a good list</span>
+    <div class="ctrl"><div><label for="rg_m">Show</label><select id="rg_m"><option value="0">Test RMSE (lower is better)</option><option value="1">Hit rate at 10</option><option value="2">Different top-10 orders</option></select></div></div>
+    <div id="rg_chart"></div>
+    <p class="sub" style="margin:6px 0 0">Both repairs personalise the lists and lower the error. Yet every rating model loses to the popular row (0.295) and to item-item (0.390) at recommending. The model answers "how many stars, if you watch it?" The home row needs "which films will you choose and enjoy?" A film can have a high predicted rating and be one that this person will never press play on.</p>
+  </div>
+  <div class="callout"><b class="h">Take-away</b>Never ship a recommender because its RMSE went down. Look at the list, and test the list.</div>
+  <div class="faq"><b>Then is rating prediction useless?</b><br>No. It is a good second stage: a fast method picks a few hundred candidates, and a model with rich features orders them. What it cannot do is trusted ranking of the whole catalogue from star ratings alone.</div>
+</section>
+
+<section id="hybrid">
+  <div class="kicker">11 · Combining methods</div>
+  <h2>Hybrid recommenders</h2>
+  <p>A hybrid recommender combines methods so that each covers the other's weakness. A hospital does not send every patient to the same doctor: a first visit goes to general screening, a known case goes to the specialist. A switching hybrid is that front desk.</p>
+  <div class="tw"><table><tr><th>Type</th><th>How it combines</th></tr><tr><td>Weighted</td><td>add the scores of two methods with weights</td></tr><tr><td>Switching</td><td>choose the method by the situation, such as how much history exists</td></tr><tr><td>Cascade</td><td>one method picks candidates, a second one orders them</td></tr><tr><td>Feature combination</td><td>one model takes both metadata and interaction signals as features</td></tr></table></div>
+  <h3>Weighted hybrid</h3>
+  <div class="eq">score = <i>w</i> · item-item + (1 − <i>w</i>) · popularity</div>
+  <p>Both scores are first scaled so that each member's best film is 1.</p>
+  <div class="card viz"><span class="tag">Visualizer · a little popularity</span>
+    <div class="btnrow" id="w_btns" role="group" aria-label="Weight"></div>
+    <div class="kpi" id="w_kpi" aria-live="polite"></div><div id="w_chart"></div>
+    <p class="sub" style="margin:6px 0 0">A little popularity changes almost nothing: 0.390 at <i>w</i> = 1.0, 0.389 at 0.9 and 0.7, and it hurts at 0.5 (0.358). More popularity also shrinks the variety, from 248 films to 48. For members with plenty of history, blending does not improve this item-item model.</p>
+  </div>
+  <h3>When does history become enough?</h3>
+  <p>For the 836 members with at least 10 likes, we pretend to know only their first few. The similarities are built without them, in five rounds where one group of members is held out.</p>
+  <div class="card viz"><span class="tag">Visualizer · hit rate as likes arrive</span>
+    <div id="wm_chart"></div><div id="wm_lg"></div><div class="tw" style="margin-top:8px"><table id="wm_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">With 0 likes, item-item has no scores and only the popularity tie-break is left. With 1 or 2 likes it is worse than the popular row. The half and half mix is clearly best from 1 to 3 likes, is level with item-item at 5 (0.370 against 0.367), and by 10 likes item-item alone is ahead. This table gives us the switching rule: <b>switch to item-item from 5 likes</b>.</p>
+  </div>
+  <h3>The switching hybrid</h3>
+  <div class="card viz"><span class="tag">Visualizer · the front desk</span>
+    <div class="ctrl"><div><label for="hy_s">Likes known: <output id="hy_o"></output></label><input id="hy_s" type="range" min="0" max="10" value="0"></div></div>
+    <div id="hy_body" aria-live="polite"></div>
+    <div class="ct" style="margin-top:12px">Four real members</div><div class="tw"><table id="hy_tab"></table></div>
+    <p class="sub" style="margin:6px 0 0">A new film goes through a separate path: content-based matching by genre, shown in its own "New for you" row.</p>
+  </div>
+  <p>The newcomer gets favourites of their age group. Member 13, with 4 likes, gets the mix. Neha and Brij get item-item rows that look nothing like each other.</p>
+  <h3>Does every film now reach someone?</h3>
+  <p>There are 15 films nobody has watched yet. Each is matched by genre to an audience, and the member sees them in a "New for you" row.</p>
+  <div class="kpi" id="nr_kpi"></div>
+  <div class="card viz"><span class="tag">Visualizer · the leaderboard</span>
+    <div id="lb_all"></div>
+    <div class="tw" style="margin-top:8px"><table id="lb_cap"></table></div>
+    <p class="sub" style="margin:6px 0 0">Hit rate at 10 on September and October. The hybrid scores the same as item-item, 0.390, because 1,006 of the 1,045 test members have enough history to be served by item-item (38 get the mix, 1 gets the age-group list). Its value is coverage: it has an answer for the newcomer and for the new film, and gives up nothing on the others.</p>
+  </div>
+  <div class="callout note"><b class="h">Note</b>We looked at September and October while making several of these choices, so treat differences of a few thousandths as ties. A new period, or a live trial, is the clean check.</div>
+  <details><summary>Practice · A model that learns the mix</summary><div class="dbody">
+    <p>We chose the hybrid weights by hand. Can a classifier learn how to combine the signals?</p>
+    <ol><li>Prompt an AI assistant: "I have a ratings table with UserID, MovieID, Rating and Date. Using data before 1 August 2026, compute for every member and film an item-item cosine score, a popularity score and a genre match score. Train a scikit-learn LogisticRegression to predict whether the member rated the film 4 or 5 in August, over films not yet watched. Then rebuild the three features from data before 1 September and score all pairs."</li>
+    <li><b>Verify, do not trust:</b> confirm that no feature used for training contains any row dated 1 August or later. Pass the final 1200 by 500 score table to <code>evaluate</code> and compare with item-item, 0.390.</li>
+    <li><b>Integrate:</b> add one row for your model to the results table, with its coefficients.</li></ol>
+    <p style="margin:0"><b>Reflect:</b> did the learned mix beat item-item? If it did not, which signal would you add next, and how would you know it helped?</p></div></details>
+</section>
+
+<section id="recap">
+  <div class="kicker">Recap</div>
+  <h2>Key takeaways</h2>
+  <ul>
+    <li>A recommender estimates interest, ranks items and returns a short list for each user. Methods moved from similarity and filtering, through matrix factorisation in the Netflix Prize era, to deep learning.</li>
+    <li>The data is the <i>n</i> × <i>m</i> matrix <i>A</i>. It is sparse, and filling the empty cells well is the task itself. Rows are user vectors, columns are item vectors.</li>
+    <li>Feedback is explicit (stars) or implicit (behaviour). How you define a 1 changes the results.</li>
+    <li>Always set a popularity baseline and a test on later data.</li>
+    <li>Item-item and user-user filtering compare vectors with cosine similarity. Similarities are computed offline and looked up online.</li>
+    <li>Prefer item-item when users outnumber items and item ratings are stable. User tastes shift.</li>
+    <li>Cold start: new users, new items, new communities. Collaborative filtering cannot help; content-based filtering with metadata can.</li>
+    <li>Recommendation can be framed as regression or classification, but every item must be scored and a low RMSE does not guarantee a good list.</li>
+    <li>A hybrid chooses or combines methods so that everyone gets an answer.</li>
+  </ul>
+  <h3>Common mistakes</h3>
+  <div class="grid2">
+    <div class="mini">Reading an empty cell as dislike.</div><div class="mini">Counting every click or play as a like.</div>
+    <div class="mini">Reporting a recommender without a popularity baseline.</div><div class="mini">Testing on randomly mixed rows, so that the future helps predict the past.</div>
+    <div class="mini">Recommending films the person has already watched.</div><div class="mini">Judging a ranked list by RMSE alone.</div>
+    <div class="mini">Expecting collaborative filtering to handle a new user or a new item.</div>
+  </div>
+  <div class="callout" style="margin-top:22px"><b class="h">Closing the ReelNest story</b>Farah retires the single popular row. A member with five or more likes now gets an item-item row: on the hidden two months item-item reached a hit rate of 0.390 against 0.295 for the popular row. A member with one to four likes gets a mix of similar films and popular ones. A member who joined today sees the favourites of their age group, a modest gain of 0.792 over 0.770 in the new member test. The fifteen new films appear in a "New for you" row chosen by genre, which in our trial with pretend-new films reached 2.4 times as many future fans as random choice. The rating model is not used to rank the home page. Farah will show the new screen to some members and the old row to the rest for a few weeks, and compare what they watch, because an offline test can only count films people found under the old screen. That closes the ReelNest story.<br><br>One thing still nags Farah: two films look similar only when the same people liked both, and 94.5% of the table is empty. Could every member and every film be described by a few learned numbers, so that the gaps can be filled? Recommender systems take up that question next.</div>
+</section>
+</main>
+
+<footer>Time Series &amp; Recommender System: Class 9 (Post-Read)</footer>
+
+<script>
+(function(){
+"use strict";
+const D={"pop_row":[["The Paper Ledger (2015)","Drama",205],["The Painted Harbour (2022)","Comedy|Drama",198],["The Hidden Shadow (2012)","Drama",178],["The Wandering Letter (2014)","Drama",178],["The Midnight Kite (2001)","Drama|Romance",176],["The Hidden Voyage (2014)","Action",175],["The Lost Season (2018)","Horror|Thriller",163],["The Frozen Promise (2017)","Drama",155],["The Restless Compass (2022)","Drama",149],["The Silent Engine (2024)","Drama",148]],"neha":{"n":21,"mix":[["Horror",11],["Comedy",4],["Adventure",3],["Animation",3]],"top":"Horror","inrow":1,"watched":1,"age":18},"brij":{"n":23,"mix":[["Drama",22],["Romance",4],["Comedy",3],["Crime",3]],"top":"Drama","inrow":8,"watched":7,"age":50},"mat":{"cols":[473,241,109,469,163,32],"rows":{"1":[null,5.0,null,4.0,5.0,null],"2":[null,4.0,4.0,5.0,4.0,null],"3":[4.0,null,null,null,null,null],"4":[null,null,null,null,5.0,4.0],"936":[null,null,null,null,null,null],"297":[null,3.0,4.0,5.0,null,null],"1171":[null,null,null,null,null,null]}},"sparsity":[["ratings",32730,600000],["watches",82474,600000]],"grid":[[0,0,0,0,0,0,0,1,0,0,1,0,1,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,1,1,0,0,0,1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0],40,60],"popres":{"most rated":{"hit_rate":0.256,"hits_per_list":0.3,"films_shown":56},"most liked":{"hit_rate":0.295,"hits_per_list":0.344,"films_shown":48},"highest average":{"hit_rate":0.148,"hits_per_list":0.165,"films_shown":20},"damped average":{"hit_rate":0.229,"hits_per_list":0.256,"films_shown":28}},"top_avg":[["The Last Ledger (2023)","Drama",74,4.66,4.31],["The Lucky Summit (2018)","Drama|Romance",121,4.6,4.37],["The Silent Island (2021)","Comedy|Drama",51,4.59,4.2],["The Wandering Parade (2016)","Documentary",33,4.58,4.11],["The Paper Ledger (2015)","Drama",217,4.57,4.43]],"top_damp":[["The Paper Ledger (2015)","Drama",217,4.57,4.43],["The Hidden Voyage (2014)","Action",191,4.52,4.37],["The Lucky Summit (2018)","Drama|Romance",121,4.6,4.37],["The Iron Island (2021)","Drama",139,4.55,4.35],["The Last Ledger (2023)","Drama",74,4.66,4.31]],"xt":[[145,388,144,15,0],[128,1347,1819,456,24],[29,939,4234,3849,557],[1,105,1460,3843,1556],[13,107,834,4258,6479]],"xt_rows":["0-25%","26-50%","51-75%","76-90%","91-100%"],"unrated":[82474,32730,0.6031476586560613],"exc":[124,15],"sim":{"The Broken Clock":{"title":"The Broken Clock (2008)","genre":"Horror","rows":[["The Distant Signal (2015)","Horror",0.245],["The Little Signal (2013)","Horror",0.233],["The Burning Parade (2021)","Horror",0.223],["The Wandering Station (2018)","Horror",0.218],["The Velvet Echo (2009)","Horror",0.215]]},"The Wandering Letter":{"title":"The Wandering Letter (2014)","genre":"Drama","rows":[["The Paper Ledger (2015)","Drama",0.262],["The Hidden Clock (2012)","Drama",0.254],["The Frozen Promise (2017)","Drama",0.253],["The Burning Bridge (2000)","Drama|Thriller",0.252],["The Northern Letter (2013)","Crime|Drama",0.25]]}},"explain":{"936":[["The Last Parade (2022)","Animation|Comedy",2.28,"The Last Station (2012)"],["The Wandering Station (2018)","Horror",2.22,"The Electric Lantern (2020)"],["The Hidden Season (2018)","Animation",2.17,"The Northern Season (2018)"],["The Lost Season (2018)","Horror|Thriller",2.1,"The Burning Engine (2011)"],["The Burning Parade (2021)","Horror",2.08,"The Broken Clock (2008)"]],"297":[["The Paper Ledger (2015)","Drama",3.56,"The Wandering Letter (2014)"],["The Painted Parade (2014)","Drama",3.16,"The Wandering Letter (2014)"],["The Last Shadow (2020)","Drama",3.06,"The Lucky Clock (1997)"],["The Paper Window (2011)","Drama",3.01,"The Silent Engine (2024)"],["The Frozen Garden (2003)","Drama",2.97,"The Midnight Window (2020)"]]},"sig":[["implicit: any play",82474,0.305,0.379,57],["implicit: watched 50%+",71596,0.372,0.466,64],["implicit: watched 75%+",45671,0.41,0.544,112],["implicit: watched 90%+",27555,0.432,0.559,181],["explicit: rated 4 or 5",21037,0.39,0.514,248]],"task2":[[10,0.3,0.379,475,4840],[20,0.327,0.416,465,9680],[50,0.361,0.463,438,24136],[200,0.418,0.553,320,92101],[499,0.39,0.514,248,151416]],"shift":{"films":[408,0.20196328933804727],"members":[650,0.248756238105018],"genre":[0.19023136246786632,1167]},"cold":{"row":0,"top5":[1,2,3,4,5],"film":[0,0.0],"title":"The Northern Station (2026)","genre":"Adventure|Animation|Children's"},"age":{"18":[["The Hidden Season (2018)","Animation",53],["The Hidden Voyage (2014)","Action",47],["The Lost Season (2018)","Horror|Thriller",43],["The Broken Clock (2008)","Horror",43],["The Paper Ledger (2015)","Drama",40]],"50":[["The Silent Engine (2024)","Drama",19],["The Wandering Letter (2014)","Drama",17],["The Paper Ledger (2015)","Drama",16],["The Frozen Promise (2017)","Drama",14],["The Hidden Shadow (2012)","Drama",13]]},"meta":{"shape":[1200,30],"on":["Gender_M","Age_25","Occupation_18"],"screen":[["The Painted Harbour (2022)","Comedy|Drama"],["The Restless Season (2021)","Comedy|Drama"],["The Paper Letter (2011)","Action|Adventure|Sci-Fi"],["The Burning Bridge (2000)","Drama|Thriller"],["The Midnight Kite (2001)","Drama|Romance"]]},"first":[["popular for everyone",0.77],["popular in the age group",0.792],["similar members by metadata",0.756]],"newfilm":{"near":[["The Lost Carnival (2018)","Adventure|Animation|Children's"],["The Hidden Compass (2012)","Adventure|Animation|Children's"],["The Hollow Season (2016)","Adventure|Animation|Children's"],["The Painted Voyage (2001)","Adventure|Animation|Children's"]],"aud":[311,450,720,625,184,304,405,672,443,353]},"pretend":[76,32.27739726027398,2.3545888594164452],"prof":null,"rows":[32730,3.7985029025359,0.6427436602505346],"feat":[13,23,36,[32730,39],[6486,39]],"rmse":{"global":0.9803816029995672,"film":0.9035000565448343,"train":0.9486847833702043,"test":0.9741461383192777},"linbest":{"936":[["The Monsoon Clock (2026)","Drama",3.99],["The Frozen Lantern (2026)","Drama",3.99],["The Frozen Engine (2024)","Drama",3.99],["The Silent Engine (2024)","Drama",3.99],["The Last Ledger (2023)","Drama",3.99]],"297":[["The Monsoon Clock (2026)","Drama",4.08],["The Frozen Lantern (2026)","Drama",4.08],["The Frozen Engine (2024)","Drama",4.07],["The Silent Engine (2024)","Drama",4.07],["The Last Ledger (2023)","Drama",4.07]]},"linorders":1,"hist":{"n":16365,"rmse":0.795425269988952,"coef":{"member_avg":0.34567105416888044,"film_avg":0.3412390690788311,"taste_match":0.13288486310202086}},"forest":[0.8685249326139346,0.9306231129436007],"regtab":{"linear: genre + user":{"test_RMSE":0.9741461383192777,"hit_rate":0.116,"hits_per_list":0.132,"films_shown":39,"orders":1},"forest: genre + user":{"test_RMSE":0.9306231129436007,"hit_rate":0.175,"hits_per_list":0.209,"films_shown":131,"orders":184},"linear: history features":{"test_RMSE":0.795425269988952,"hit_rate":0.199,"hits_per_list":0.217,"films_shown":106,"orders":981}},"weighted":[[1.0,0.39,0.514,248],[0.9,0.389,0.509,203],[0.7,0.389,0.486,126],[0.5,0.358,0.439,72],[0.0,0.295,0.344,48]],"warm":[[0,0.33027990430622006,0.33027990430622006,0.33027990430622006],[1,0.33027990430622006,0.2284988038277512,0.3433122009569378],[2,0.33027990430622006,0.27052392344497606,0.34467583732057416],[3,0.33027990430622006,0.3312727272727273,0.3661184210526316],[5,0.33027990430622006,0.3672117224880383,0.369811004784689],[10,0.33027990430622006,0.3947117224880383,0.37458612440191386]],"nexp":836,"route":[[1171,0,"popular in the age group",[["The Paper Ledger (2015)","Drama"],["The Midnight Kite (2001)","Drama|Romance"],["The Painted Harbour (2022)","Comedy|Drama"]]],[13,4,"half item-item, half popular",[["The Painted Harbour (2022)","Comedy|Drama"],["The Paper Ledger (2015)","Drama"],["The Lost Season (2018)","Horror|Thriller"]]],[936,21,"item-item",[["The Last Parade (2022)","Animation|Comedy"],["The Wandering Station (2018)","Horror"],["The Hidden Season (2018)","Animation"]]],[297,23,"item-item",[["The Paper Ledger (2015)","Drama"],["The Painted Parade (2014)","Drama"],["The Last Shadow (2020)","Drama"]]]],"newrow":{"n":15,"members":585,"936":["The Iron Harbour (2026) [Horror]","The Hollow Promise (2026) [Horror]"],"297":["The Monsoon Clock (2026) [Drama]","The Quiet River (2026) [Comedy|Drama]","The Frozen Lantern (2026) [Drama]"]},"board":{"popular (most liked)":[0.295,0.344,48.0],"item-item":[0.39,0.514,248.0],"user-user, K = 10":[0.266,0.33,447.0],"user-user, K = 50":[0.367,0.477,290.0],"user-user, K = 100":[0.388,0.5,216.0],"content (genres only)":[0.161,0.181,423.0],"hybrid (switching rule)":[0.39,0.514,221.0]},"rules":{"item-item":1006,"half item-item, half popular":38,"popular in the age group":1},"films":[["The Midnight Engine (2019)",6,3.3333],["The Paper Lantern (2013)",60,4.5],["The Lost Compass (2004)",23,3.5652],["The Velvet Voyage (2013)",50,3.92],["The Last Summit (2021)",108,3.2963],["The Broken Kite (2021)",190,3.6368],["The Monsoon Voyage (2019)",21,3.7619],["The Paper Engine (2013)",84,4.0238],["The Hidden Echo (2010)",51,3.0392],["The Hollow Garden (2022)",45,3.3556],["The Lost Signal (2015)",63,3.3651],["The Hollow Voyage (2012)",65,3.4308],["The Midnight Ledger (2004)",129,3.3721],["The Last Carnival (2024)",97,3.0722],["The Golden Ledger (2007)",19,3.3158],["The Iron Engine (2012)",78,3.1026],["The Broken Season (2018)",99,3.4444],["The Restless Engine (2020)",66,3.9545],["The Painted Window (2000)",114,3.9386],["The Restless River (2015)",61,3.4098],["The Golden Harbour (2019)",35,3.2571],["The Lucky Garden (2024)",46,3.087],["The Midnight Orchard (2017)",4,3.75],["The Last Compass (2012)",87,4.1954],["The Golden Clock (2018)",47,4.2128],["The Wandering Season (2019)",28,4.1429],["The Restless Parade (2020)",168,3.9583],["The Midnight Parade (2020)",53,3.3962],["The Second Orchard (2013)",61,4.082],["The Northern Carnival (2000)",48,4.125],["The Northern Season (2018)",56,3.6786],["The Hidden Voyage (2014)",191,4.5236],["The Hidden Window (2023)",16,3.0625],["The Broken Shadow (2014)",78,4.0513],["The Second Kite (2020)",122,4.1721],["The Quiet Bridge (2023)",0,0.0],["The Second Bridge (2021)",80,3.725],["The Broken Carnival (1999)",35,3.2571],["The Frozen Mirror (2019)",43,3.3488],["The Silent Window (2024)",25,3.16],["The Midnight Garden (2018)",62,3.9839],["The Paper Letter (2011)",205,3.7463],["The Restless Carnival (2018)",46,3.8478],["The Velvet Letter (2022)",67,3.7015],["The Painted Letter (2017)",204,3.8186],["The Painted Kite (2014)",32,3.6875],["The Second Promise (2021)",159,3.5409],["The Silent Station (2011)",104,4.5385],["The Little Signal (2013)",131,3.5725],["The Broken Promise (2012)",87,3.2299],["The Painted River (2010)",74,3.9189],["The Lucky Season (2019)",49,3.5102],["The Electric Clock (1998)",19,3.2632],["The Crimson Engine (2006)",46,3.0217],["The Broken Station (2021)",68,3.3235],["The Quiet Orchard (2016)",52,3.7692],["The Lucky Station (2010)",47,3.8511],["The Hollow Summit (2022)",43,3.9767],["The Electric Season (2009)",86,3.2791],["The Monsoon Bridge (2024)",91,3.4945],["The Hidden Orchard (2013)",47,4.2553],["The Crimson Signal (2011)",36,3.5833],["The Last Lantern (2008)",57,3.4737],["The Electric Bridge (2003)",156,3.6474],["The Quiet Signal (1993)",80,3.55],["The Restless Promise (2018)",10,3.7],["The Lost Window (2003)",90,4.4333],["The Golden Bridge (2002)",22,4.0455],["The Hollow Engine (2024)",67,4.209],["The Paper Voyage (1995)",145,3.8276],["The Velvet Island (2016)",11,4.0],["The Golden Kite (2015)",9,3.0],["The Crimson Compass (2016)",22,3.6818],["The Paper River (2017)",58,3.3966],["The Velvet Clock (2012)",72,3.5833],["The Velvet Mirror (2015)",79,3.8987],["The Quiet Parade (2013)",117,4.0],["The Lost Echo (2017)",17,3.9412],["The Monsoon Ledger (2019)",119,3.4874],["The Hidden Harbour (2018)",23,2.8696],["The Electric Shadow (2019)",93,4.129],["The Northern Lantern (2024)",19,3.4211],["The Restless Ledger (2002)",44,3.7955],["The Lucky Summit (2018)",121,4.6033],["The Quiet Compass (1992)",117,4.0598],["The Silent Bridge (2016)",22,3.8182],["The Last River (2020)",43,3.4419],["The Burning Clock (2015)",18,3.8333],["The Midnight Voyage (2012)",65,3.6462],["The Quiet Carnival (2016)",63,3.0],["The Iron Parade (2019)",125,3.712],["The Electric Carnival (2024)",53,4.1698],["The Distant Ledger (2014)",93,3.3871],["The Iron Season (2013)",160,4.05],["The Electric Orchard (2021)",17,4.2353],["The Distant Bridge (2018)",46,3.0],["The Paper Window (2011)",122,3.7787],["The Distant Lantern (1996)",35,4.0],["The Lucky Lantern (2022)",31,4.129],["The Northern Parade (2010)",100,3.74],["The Velvet Carnival (1999)",38,4.3947],["The Second Voyage (2015)",42,3.4524],["The Lost Orchard (2012)",56,3.6786],["The Crimson Voyage (2012)",47,3.1277],["The Lost Harbour (2022)",40,4.25],["The Second River (2011)",34,4.1176],["The Golden Promise (2023)",60,3.9],["The Burning Bridge (2000)",131,4.2824],["The Hidden Shadow (2012)",235,4.0383],["The Electric Echo (2016)",21,4.0952],["The Lost Carnival (2018)",43,3.3256],["The Electric Compass (2022)",42,4.5238],["The Hidden Clock (2012)",144,4.0],["The Little Station (2012)",20,3.95],["The Monsoon Kite (2010)",33,3.8182],["The Restless Shadow (1998)",40,3.8],["The Crimson River (2013)",32,2.9375],["The Burning Voyage (2016)",69,3.9855],["The Crimson Kite (2013)",54,2.9444],["The Electric Summit (2012)",54,3.963],["The Broken Letter (2021)",23,4.2174],["The Monsoon Parade (2013)",74,3.4595],["The Frozen Voyage (2024)",37,3.4595],["The Frozen Garden (2003)",122,3.7459],["The Golden Carnival (2019)",64,4.3281],["The Distant Station (2008)",25,4.48],["The Last Echo (2015)",49,3.9796],["The Crimson Bridge (2012)",119,3.7647],["The Crimson Letter (1980)",61,4.1803],["The Little River (2012)",47,4.0213],["The Lucky Orchard (2016)",16,3.4375],["The Quiet Season (2017)",156,3.4295],["The Frozen Signal (2014)",15,3.3333],["The Velvet Parade (1999)",63,4.4444],["The Burning River (2015)",94,4.3617],["The Painted Carnival (2023)",9,4.4444],["The Distant Harbour (2008)",85,2.9765],["The Hidden Lantern (1996)",83,4.0482],["The Hidden Mirror (2010)",54,3.0],["The Wandering Voyage (2009)",78,3.6538],["The Electric Garden (1998)",54,4.0741],["The Second Clock (2015)",21,3.8095],["The Lost Engine (2021)",36,3.3611],["The Velvet Ledger (2018)",15,3.4667],["The Velvet Engine (2018)",69,3.6232],["The Paper Signal (2015)",84,3.5119],["The Last Mirror (2024)",105,3.2952],["The Northern Engine (2018)",53,3.6981],["The Crimson Season (2013)",98,3.9388],["The Velvet Shadow (1998)",29,3.5517],["The Midnight River (2018)",30,3.5667],["The Burning Parade (2021)",94,4.1383],["The Second Station (2018)",21,2.8571],["The Frozen Orchard (2016)",34,3.5882],["The Lucky Carnival (2012)",28,4.1071],["The Silent Harbour (2010)",26,4.1154],["The Painted Echo (2017)",78,3.8462],["The Second Island (1990)",131,4.2595],["The Broken Bridge (2023)",12,3.1667],["The Northern Summit (2020)",100,3.77],["The Lost Letter (2013)",39,4.1282],["The Hidden Station (2023)",52,3.3462],["The Midnight Kite (2001)",196,4.3724],["The Velvet Promise (2021)",81,3.1235],["The Painted Promise (2010)",94,3.883],["The Paper Shadow (2024)",171,3.7485],["The Golden Garden (2010)",34,3.8235],["The Iron Promise (2019)",30,3.7],["The Frozen Engine (2024)",53,4.3585],["The Paper Echo (2021)",25,3.4],["The Distant Promise (2020)",12,4.0],["The Last Letter (2005)",37,3.2703],["The Hollow Clock (2021)",24,3.2917],["The Lucky Clock (1997)",105,3.981],["The Little Bridge (2015)",85,4.2],["The Lucky Compass (2017)",50,3.76],["The Lost Lantern (2015)",94,4.1915],["The Crimson Garden (2007)",108,3.9352],["The Iron Signal (2024)",28,3.5714],["The Northern Window (2022)",33,3.8182],["The Last Clock (2010)",6,3.3333],["The Distant Carnival (2021)",45,3.9333],["The Distant Island (2008)",38,4.0263],["The Hidden Compass (2012)",47,3.766],["The Distant River (2019)",13,2.6923],["The Electric Engine (2006)",19,2.9474],["The Lost Shadow (2022)",21,4.0952],["The Little Promise (2011)",46,3.7826],["The Broken Summit (2012)",68,3.7941],["The Lost Garden (2022)",88,4.0455],["The Lucky Kite (2017)",42,3.2857],["The Lost Clock (1990)",15,3.2667],["The Second Mirror (2019)",52,4.5385],["The Frozen Carnival (2023)",43,3.907],["The Burning Station (2022)",45,3.6444],["The Restless Window (2007)",49,3.6327],["The Restless Station (2010)",89,3.3258],["The Velvet Season (2017)",82,3.122],["The Painted Lantern (2013)",26,4.1923],["The Lucky Promise (2011)",65,3.0154],["The Distant Engine (2010)",87,3.8506],["The Distant Echo (2019)",28,3.7143],["The Painted Orchard (2011)",71,3.4507],["The Golden Lantern (2002)",50,3.62],["The Iron Echo (2015)",4,2.75],["The Hollow Island (2012)",68,3.7206],["The Last Signal (2007)",84,4.0595],["The Northern Promise (2018)",44,4.0227],["The Quiet Echo (2019)",53,2.9811],["The Quiet Garden (2012)",33,4.3939],["The Golden Letter (1998)",93,3.7742],["The Lucky Ledger (2016)",59,4.1186],["The Midnight Shadow (2015)",52,3.6538],["The Restless Bridge (2020)",113,4.3186],["The Restless Orchard (2022)",18,3.0],["The Crimson Carnival (2016)",22,3.7273],["The Midnight Mirror (2023)",8,3.25],["The Distant Letter (2013)",55,3.0364],["The Monsoon Carnival (2023)",15,3.7333],["The Velvet Summit (2022)",47,3.4894],["The Midnight Compass (2009)",57,3.4211],["The Lucky Bridge (2013)",73,3.8219],["The Second Letter (1989)",5,3.2],["The Crimson Shadow (2007)",24,2.6667],["The Hidden Season (2018)",177,4.1921],["The Monsoon River (2017)",178,3.8989],["The Burning Compass (2024)",64,3.1406],["The Iron Station (2022)",81,4.1728],["The Little Window (1998)",34,4.3824],["The Crimson Lantern (2000)",111,3.8919],["The Lucky Shadow (2012)",67,4.3582],["The Silent Orchard (2020)",123,4.3496],["The Restless Garden (2017)",29,3.6207],["The Hidden Letter (2022)",40,3.275],["The Paper Clock (2023)",56,3.3929],["The Lost Ledger (2023)",42,3.7381],["The Paper Garden (2003)",59,3.4576],["The Electric Harbour (2023)",32,3.625],["The Frozen Letter (2019)",13,3.5385],["The Hollow Window (2012)",137,3.0365],["The Painted Harbour (2022)",266,4.0038],["The Broken Compass (2000)",68,3.25],["The Restless Island (2013)",14,3.6429],["The Velvet Compass (2013)",23,3.3913],["The Hollow River (2008)",81,3.7531],["The Distant Mirror (1996)",80,2.5],["The Electric Signal (2014)",28,4.4643],["The Painted Signal (2006)",31,3.2258],["The Golden Echo (2023)",59,4.2203],["The Wandering Orchard (2009)",67,3.5522],["The Frozen Station (2017)",30,3.5333],["The Paper Harbour (2018)",15,4.4667],["The Painted Ledger (2024)",99,3.8889],["The Hidden Ledger (2016)",154,4.1104],["The Wandering Harbour (2016)",35,3.3143],["The Broken Harbour (2015)",81,3.9383],["The Iron Lantern (2012)",59,4.3559],["The Burning Mirror (2002)",41,3.9024],["The Burning Window (2017)",96,3.5],["The Restless Harbour (2019)",67,2.9104],["The Lost Bridge (2019)",63,3.3968],["The Little Mirror (2014)",128,3.7344],["The Midnight Clock (1991)",24,3.875],["The Broken Window (2017)",45,4.1778],["The Northern River (2021)",75,4.12],["The Broken Lantern (2023)",30,3.0],["The Distant Voyage (2015)",51,3.098],["The Burning Carnival (2015)",62,3.8548],["The Last Ledger (2023)",74,4.6622],["The Frozen Window (2021)",52,3.6923],["The Monsoon Island (2011)",62,4.0161],["The Frozen Parade (2019)",100,3.73],["The Lucky Letter (2020)",98,3.949],["The Little Parade (2010)",81,3.9259],["The Last Garden (2015)",75,3.76],["The Burning Garden (2022)",67,4.2239],["The Silent Garden (2021)",51,4.4118],["The Frozen Island (2022)",54,3.4074],["The Distant Summit (2023)",31,3.5484],["The Broken Garden (2008)",158,3.3987],["The Iron Summit (2002)",170,4.1941],["The Frozen Echo (2023)",88,4.0795],["The Distant Window (2018)",64,4.0781],["The Lost Mirror (2019)",45,3.8222],["The Midnight Promise (2015)",31,3.6774],["The Little Clock (2024)",52,4.1731],["The Quiet Kite (2006)",51,3.4706],["The Golden Signal (2008)",74,3.9189],["The Lost River (2021)",79,3.9494],["The Golden Compass (2017)",107,3.6822],["The Painted Summit (2015)",28,3.7857],["The Little Echo (2020)",36,3.8333],["The Silent Voyage (2022)",160,3.875],["The Wandering Station (2018)",121,4.1983],["The Frozen Clock (2018)",42,4.1429],["The Crimson Station (2012)",71,4.2394],["The Burning Season (2005)",49,3.4694],["The Painted Garden (2014)",44,3.0227],["The Frozen Compass (2022)",113,4.1239],["The Silent Summit (1999)",180,3.25],["The Silent Clock (2024)",48,3.0208],["The Wandering Echo (2023)",77,3.5455],["The Velvet Window (2018)",16,3.3125],["The Monsoon Summit (2022)",34,3.7647],["The Last Parade (2022)",137,4.0949],["The Paper Station (2012)",65,4.0462],["The Wandering Engine (2011)",2,4.5],["The Last Shadow (2020)",102,3.9706],["The Silent Carnival (2022)",178,3.6236],["The Hidden Island (2022)",6,3.6667],["The Velvet Echo (2009)",111,3.6577],["The Second Carnival (2023)",7,3.7143],["The Second Garden (2021)",90,3.2111],["The Lucky Voyage (2024)",35,3.8857],["The Paper Parade (2015)",6,3.0],["The Velvet Station (2022)",96,4.0104],["The Silent Signal (2014)",132,3.7727],["The Northern Voyage (2020)",56,3.5893],["The Silent Ledger (2017)",75,3.6933],["The Lucky Window (2024)",48,3.75],["The Iron Clock (2015)",10,3.2],["The Painted Season (2014)",99,3.8384],["The Little Garden (2011)",193,3.8394],["The Wandering Bridge (2012)",113,3.2389],["The Velvet Bridge (1984)",14,3.7143],["The Burning Summit (2016)",20,4.4],["The Velvet River (1993)",17,3.5882],["The Restless Summit (1996)",18,3.6111],["The Paper Island (2011)",33,3.1515],["The Broken Orchard (2023)",73,4.137],["The Broken Voyage (2001)",33,4.0606],["The Iron Orchard (2008)",109,3.6789],["The Quiet Island (2013)",101,4.1683],["The Crimson Orchard (2023)",47,4.0638],["The Distant Clock (2015)",37,3.4595],["The Lost Station (2012)",6,3.5],["The Restless Voyage (1994)",52,3.8077],["The Little Summit (2018)",39,3.4359],["The Frozen Kite (2011)",36,2.6944],["The Monsoon Station (2015)",78,3.8718],["The Distant Shadow (2021)",46,3.4783],["The Wandering River (2008)",59,4.1017],["The Quiet Clock (2020)",62,3.9677],["The Distant Signal (2015)",85,3.3529],["The Burning Lantern (2007)",45,3.6667],["The Iron Voyage (2020)",50,3.28],["The Broken Echo (2022)",32,3.2812],["The Hollow Bridge (2014)",28,3.9643],["The Little Season (2014)",124,4.3871],["The Little Carnival (2015)",59,4.2542],["The Silent Shadow (2019)",107,3.9065],["The Little Letter (2018)",38,3.6316],["The Electric Letter (2007)",30,3.2667],["The Distant Season (2018)",74,4.4595],["The Midnight Window (2020)",42,3.8571],["The Burning Orchard (2016)",16,4.4375],["The Iron Compass (2013)",88,4.0568],["The Broken Parade (2019)",32,3.0625],["The Last Voyage (2010)",87,3.4828],["The Lucky Harbour (2020)",32,3.7812],["The Northern Letter (2013)",169,3.6036],["The Broken Mirror (2010)",28,3.7857],["The Silent Island (2021)",51,4.5882],["The Painted Mirror (1988)",18,3.1111],["The Paper Summit (2015)",12,3.75],["The Northern Clock (2021)",155,4.0],["The Wandering Kite (2004)",115,3.7565],["The Midnight Letter (2019)",75,3.52],["The Distant Compass (2021)",11,3.0],["The Electric Lantern (2020)",149,3.745],["The Lucky Echo (2015)",50,4.16],["The Monsoon Lantern (2010)",50,3.82],["The Restless Compass (2022)",195,4.0872],["The Silent Promise (2022)",94,3.9894],["The Lost Season (2018)",217,3.9908],["The Restless Echo (2006)",62,4.1935],["The Burning Harbour (2003)",29,3.1379],["The Crimson Harbour (2024)",45,3.9111],["The Midnight Summit (2004)",14,3.7143],["The Second Compass (2017)",31,3.871],["The Iron Garden (2019)",95,3.3474],["The Northern Bridge (1991)",63,3.254],["The Northern Compass (2004)",36,3.1667],["The Wandering Carnival (1983)",19,3.2105],["The Distant Garden (2019)",48,3.3542],["The Golden Mirror (2018)",86,3.0465],["The Painted Station (2012)",45,3.3556],["The Iron River (2013)",46,3.6522],["The Little Ledger (2012)",43,3.8605],["The Last Station (2012)",123,4.1138],["The Monsoon Letter (2011)",4,4.0],["The Iron Letter (2005)",48,3.2292],["The Midnight Harbour (2015)",212,3.2689],["The Frozen Harbour (2017)",23,4.2174],["The Monsoon Shadow (2020)",23,3.087],["The Quiet Ledger (2009)",47,3.4894],["The Hidden Kite (2022)",38,4.0789],["The Burning Island (2002)",135,3.9333],["The Wandering Lantern (2018)",104,4.125],["The Electric Mirror (2018)",57,4.0877],["The Painted Shadow (2017)",59,2.7288],["The Iron Kite (2020)",50,4.2],["The Broken Clock (2008)",269,3.5353],["The Quiet Promise (2023)",89,4.4157],["The Burning Shadow (2009)",74,3.7568],["The Paper Bridge (2021)",18,3.8333],["The Frozen River (2019)",43,4.0465],["The Lost Voyage (2021)",134,3.9627],["The Electric Station (2021)",29,3.9655],["The Paper Compass (2020)",12,4.3333],["The Monsoon Season (2018)",40,3.1],["The Second Echo (2019)",117,3.2735],["The Hollow Orchard (2015)",83,4.3855],["The Hidden Carnival (2021)",24,3.25],["The Painted Clock (2021)",14,3.7143],["The Second Shadow (2019)",43,3.2558],["The Lucky Island (2011)",101,3.7624],["The Electric Kite (2015)",14,3.9286],["The Crimson Echo (2022)",91,3.4615],["The Silent Parade (2020)",116,4.0862],["The Hidden Garden (2009)",87,3.4253],["The Broken Engine (2010)",80,3.875],["The Painted Parade (2014)",119,4.1513],["The Midnight Bridge (2016)",124,4.2984],["The Wandering Mirror (2000)",93,3.7849],["The Wandering Parade (2016)",33,4.5758],["The Last Harbour (2020)",21,3.9048],["The Wandering Ledger (2019)",40,4.2],["The Northern Island (2002)",32,3.0938],["The Last Engine (2006)",84,3.6786],["The Frozen Season (2015)",95,4.1158],["The Burning Engine (2011)",158,4.3987],["The Frozen Promise (2017)",182,4.4066],["The Northern Shadow (2004)",32,4.3438],["The Second Ledger (2014)",48,3.2292],["The Northern Echo (2021)",24,3.9167],["The Painted Island (2012)",53,3.7358],["The Monsoon Engine (2018)",41,2.9756],["The Midnight Season (2019)",5,4.2],["The Midnight Signal (2007)",228,3.7675],["The Distant Kite (2001)",97,4.1959],["The Hollow Carnival (2012)",39,4.359],["The Distant Parade (2014)",184,3.7935],["The Quiet Lantern (2021)",36,3.4444],["The Wandering Island (2016)",61,3.8525],["The Electric Window (1999)",23,3.0435],["The Crimson Island (1985)",130,2.9154],["The Lost Parade (2002)",61,4.0328],["The Burning Echo (2019)",56,3.5179],["The Restless Season (2021)",155,4.1548],["The Frozen Bridge (2023)",105,4.0381],["The Silent Season (2020)",27,3.4815],["The Little Lantern (2020)",130,4.0615],["The Burning Kite (2017)",220,3.5182],["The Northern Signal (2021)",47,2.8936],["The Hidden Engine (2009)",55,3.7636],["The Quiet Summit (2010)",57,3.5789],["The Electric Ledger (2017)",105,3.5048],["The Electric Promise (1980)",48,4.5],["The Hollow Season (2016)",24,3.1667],["The Hidden Parade (2021)",33,4.5455],["The Golden Island (2019)",25,3.44],["The Silent Echo (2020)",51,4.3529],["The Hidden Signal (2017)",43,3.814],["The Silent Engine (2024)",197,4.0305],["The Hidden Promise (2005)",60,3.25],["The Painted Voyage (2001)",15,3.2],["The Electric River (2018)",25,3.92],["The Wandering Letter (2014)",201,4.403],["The Velvet Garden (2007)",103,3.5922],["The Northern Orchard (2024)",34,3.4706],["The Painted Compass (2016)",26,3.7692],["The Paper Ledger (2015)",217,4.5714],["The Silent Mirror (2023)",19,3.5789],["The Iron Island (2021)",139,4.554],["The Lucky Engine (2022)",160,3.0688],["The Paper Mirror (2018)",78,3.9103],["The Electric Parade (2021)",47,4.1915],["The Burning Promise (2005)",86,3.7791],["The Little Shadow (2018)",20,3.4],["The Monsoon Promise (2013)",13,3.3846],["The Velvet Kite (2007)",129,4.1783],["The Silent Compass (2007)",161,4.1615],["The Midnight Carnival (2017)",74,4.2568],["The Crimson Parade (2011)",54,4.1667],["The Northern Station (2026)",0,0.0],["The Second Parade (2026)",0,0.0],["The Midnight Echo (2026)",0,0.0],["The Iron Harbour (2026)",0,0.0],["The Monsoon Clock (2026)",0,0.0],["The Hollow Promise (2026)",0,0.0],["The Quiet River (2026)",0,0.0],["The Wandering Signal (2026)",0,0.0],["The Frozen Lantern (2026)",0,0.0],["The Quiet Window (2026)",0,0.0],["The Quiet Shadow (2026)",0,0.0],["The Restless Letter (2026)",0,0.0],["The Crimson Promise (2026)",0,0.0],["The Quiet Engine (2026)",0,0.0],["The Monsoon Mirror (2026)",0,0.0]],"om":3.7985029025359};
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const nf=(n,d)=>n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const C={o:"#B8530F",a:"#C98A1E",b:"#5B4330",r:"#8A3410",g:"#9A8B72",ink:"#33291E"};
+
+/* progress + nav */
+const prog=$("#prog"),links=$$(".topbar a"),secs=links.map(a=>$(a.getAttribute("href")));
+function onScroll(){const h=document.documentElement;prog.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";let cur=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<120)cur=i});links.forEach((a,i)=>a.classList.toggle("active",i===cur))}
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+/* date helpers */
+const mLabel=(y0,m0,i)=>new Date(Date.UTC(y0,m0+i,1)).toLocaleDateString("en-US",{month:"short",year:"numeric",timeZone:"UTC"});
+const dLabel=(i,base=Date.UTC(2016,0,1))=>new Date(base+i*864e5).toLocaleDateString("en-US",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const monthLabels=(y0,m0,n)=>Array.from({length:n},(_,i)=>mLabel(y0,m0,i));
+const yearTicks=(y0,m0,n)=>{const t=[];for(let i=0;i<n;i++){const d=new Date(Date.UTC(y0,m0+i,1));if(d.getUTCMonth()===0)t.push({i,label:String(d.getUTCFullYear())})}return t};
+
+/* nice ticks */
+function niceTicks(lo,hi,k){const raw=(hi-lo)/k,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,s=(f<1.5?1:f<3?2:f<7?5:10)*p;const t=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)t.push(+v.toFixed(10));return t}
+const tickFmt=(v,step)=>Math.abs(v)>=1000?fmt(v):(Math.abs(v)<10?nf(v,v%1?2:0):nf(v,Math.abs(v)<100&&v%1?1:0));
+
+function legend(root,series){root.innerHTML='<div class="lg">'+series.map(s=>`<span><svg width="30" height="10" aria-hidden="true"><line x1="0" y1="5" x2="30" y2="5" stroke="${s.color}" stroke-width="${s.w||2.5}" stroke-dasharray="${s.dash||""}" opacity="${s.op||1}"/></svg>${s.name}</span>`).join("")+"</div>"}
+
+/* line chart */
+function lineChart(root,o){
+  const W=720,H=o.h||240,pl=58,pr=14,pt=12,pb=o.noX?8:26,N=o.labels.length;
+  let lo=Infinity,hi=-Infinity;o.series.forEach(s=>s.y.forEach(v=>{if(v!=null&&isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+  (o.bands||[]).forEach(b=>b.lo.concat(b.hi).forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+  if(o.ymin!=null)lo=o.ymin;if(o.ymax!=null)hi=o.ymax;const pad=(hi-lo)*.06||1;if(o.ymin==null)lo-=pad;if(o.ymax==null)hi+=pad;
+  const x=i=>pl+i*(W-pl-pr)/(N-1),y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb);
+  root.innerHTML='<div class="chw"><div class="tip"></div></div>';const wrap=$(".chw",root),tip=$(".tip",wrap);
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":o.aria||"Line chart",tabindex:0});wrap.insertBefore(svg,tip);
+  niceTicks(lo,hi,o.yt||4).forEach(v=>{el("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"#D6C7A9","stroke-width":1},svg);const t=el("text",{x:pl-7,y:y(v)+4,"text-anchor":"end","font-size":11.5,fill:"#66573F"},svg);t.textContent=(o.yFmt||tickFmt)(v)});
+  (o.bands||[]).forEach(b=>{let d="";const idx=b.lo.map((_,i)=>i).filter(i=>b.lo[i]!=null);idx.forEach((i,k)=>{d+=(k?"L":"M")+x(i)+" "+y(b.hi[i])});idx.slice().reverse().forEach(i=>{d+="L"+x(i)+" "+y(b.lo[i])});el("path",{d:d+"Z",fill:b.color||"#D9792B","fill-opacity":.25,stroke:"none"},svg)});
+  if(o.zero&&lo<0&&hi>0)el("line",{x1:pl,x2:W-pr,y1:y(0),y2:y(0),stroke:"#66573F","stroke-width":1.2},svg);
+  (o.xt||[]).forEach(t=>{el("line",{x1:x(t.i),x2:x(t.i),y1:H-pb,y2:H-pb+4,stroke:"#66573F"},svg);const e=el("text",{x:x(t.i),y:H-8,"text-anchor":"middle","font-size":11.5,fill:"#66573F"},svg);e.textContent=t.label});
+  (o.vlines||[]).forEach(v=>{el("line",{x1:x(v.i),x2:x(v.i),y1:pt,y2:H-pb,stroke:v.color||C.r,"stroke-width":2,"stroke-dasharray":v.dash||"6 4"},svg);if(v.label){const t=el("text",{x:x(v.i)+4,y:pt+11,"font-size":11.5,"font-weight":700,fill:v.color||C.r},svg);t.textContent=v.label}});
+  o.series.forEach(s=>{let d="",pen=false;s.y.forEach((v,i)=>{if(v==null||!isFinite(v)){pen=false;return}d+=(pen?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1);pen=true});
+    el("path",{d,fill:"none",stroke:s.color,"stroke-width":s.w||2.5,"stroke-dasharray":s.dash||"",opacity:s.op||1,"stroke-linejoin":"round"},svg)});
+  (o.marks||[]).forEach(m=>{el("circle",{cx:x(m.i),cy:y(m.v),r:6,fill:m.color||C.r,stroke:"#FFFBF1","stroke-width":2},svg);if(m.label){const t=el("text",{x:x(m.i)+(m.dx||9),y:y(m.v)+(m.dy||4),"font-size":11.5,"font-weight":700,fill:m.color||C.r,"text-anchor":m.anchor||"start"},svg);t.textContent=m.label}});
+  const g=el("g",{style:"display:none"},svg),gl=el("line",{y1:pt,y2:H-pb,stroke:"#33291E","stroke-width":1,"stroke-dasharray":"3 3"},g),dots=o.series.map(s=>el("circle",{r:4,fill:s.color,stroke:"#FFFBF1","stroke-width":1.5},g));
+  let cur=Math.floor(N/2);
+  function show(i){cur=i;g.style.display="";const px=x(i);gl.setAttribute("x1",px);gl.setAttribute("x2",px);
+    let h=`<b>${o.labels[i]}</b>`;o.series.forEach((s,k)=>{const v=s.y[i];if(v==null||!isFinite(v)){dots[k].style.display="none";return}dots[k].style.display="";dots[k].setAttribute("cx",px);dots[k].setAttribute("cy",y(v));h+=`<br>${s.name}: ${(o.vFmt||fmt)(v)}`});
+    tip.innerHTML=h;tip.style.display="block";const pct=px/W*100;tip.style.left=pct>60?"auto":`calc(${pct}% + 10px)`;tip.style.right=pct>60?`calc(${100-pct}% + 10px)`:"auto";tip.style.top="0";
+    o.onHover&&o.onHover(i)}
+  svg.addEventListener("pointermove",e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;show(Math.max(0,Math.min(N-1,Math.round((px-pl)/(W-pl-pr)*(N-1)))))});
+  svg.addEventListener("pointerleave",()=>{g.style.display="none";tip.style.display="none"});
+  svg.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){show(Math.min(N-1,cur+1));e.preventDefault()}if(e.key==="ArrowLeft"){show(Math.max(0,cur-1));e.preventDefault()}});
+  svg.addEventListener("blur",()=>{g.style.display="none";tip.style.display="none"});
+}
+/* bar chart (grouped) */
+let barId=0;
+function barChart(root,o){
+  const W=720,H=o.h||240,pl=58,pr=14,pt=22,pb=28,N=o.labels.length,ns=o.series.length,id="h"+(barId++);
+  let lo=Math.min(0,...o.series.flatMap(s=>s.v)),hi=Math.max(0,...o.series.flatMap(s=>s.v));if(o.ymin!=null)lo=o.ymin;if(o.ymax!=null)hi=o.ymax;if(o.hline)hi=Math.max(hi,o.hline.v);const pad=(hi-lo)*.08;hi+=pad;if(lo<0)lo-=pad;
+  const y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb),gw=(W-pl-pr)/N,bw=gw*.78/ns;
+  root.innerHTML="";const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":o.aria||"Bar chart"});root.appendChild(svg);
+  const defs=el("defs",{},svg),pat=el("pattern",{id,width:6,height:6,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);el("rect",{width:6,height:6,fill:"#F5DDBD"},pat);el("rect",{width:3,height:6,fill:C.b},pat);
+  niceTicks(lo,hi,4).forEach(v=>{el("line",{x1:pl,x2:W-pr,y1:y(v),y2:y(v),stroke:"#D6C7A9"},svg);const t=el("text",{x:pl-7,y:y(v)+4,"text-anchor":"end","font-size":11.5,fill:"#66573F"},svg);t.textContent=(o.yFmt||tickFmt)(v)});
+  el("line",{x1:pl,x2:W-pr,y1:y(0),y2:y(0),stroke:"#66573F","stroke-width":1.2},svg);
+  if(o.hline){el("line",{x1:pl,x2:W-pr,y1:y(o.hline.v),y2:y(o.hline.v),stroke:"#8A3410","stroke-width":2.5,"stroke-dasharray":"6 4"},svg);const ht=el("text",{x:W-pr-4,y:y(o.hline.v)-5,"text-anchor":"end","font-size":12,"font-weight":700,fill:"#8A3410"},svg);ht.textContent=o.hline.label||""}
+  o.labels.forEach((l,i)=>{const t=el("text",{x:pl+gw*(i+.5),y:H-9,"text-anchor":"middle","font-size":11.5,fill:"#66573F"},svg);t.textContent=l;
+    o.series.forEach((s,k)=>{const v=s.v[i];if(v==null)return;const bx=pl+gw*i+gw*.11+bw*k,y0=y(0),y1=y(v);
+      const r=el("rect",{x:bx,y:Math.min(y0,y1),width:bw,height:Math.max(1,Math.abs(y1-y0)),fill:s.hatch?`url(#${id})`:s.color,stroke:s.hatch?C.b:"none"},svg);el("title",{},r).textContent=`${l}: ${(o.vFmt||fmt)(v)}`;
+      if(o.labelsOn!==false&&ns<=2){const t2=el("text",{x:bx+bw/2,y:(v>=0?y1-4:y1+12),"text-anchor":"middle","font-size":ns>1?9.5:11,fill:C.ink},svg);t2.textContent=(o.vFmt||fmt)(v)}})});
+}
+
+const f1=v=>nf(v,1),f2=v=>nf(v,2),f3=v=>nf(v,3);
+function row(cells,tag="td"){return "<tr>"+cells.map(c=>`<${tag}>${c}</${tag}>`).join("")+"</tr>"}
+function kp(root,items){root.innerHTML=items.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("")}
+function setPressed(sel,fn){$$(sel+" button").forEach(b=>b.setAttribute("aria-pressed",fn(b)))}
+function tabs(sel,fn,init){$$(sel+" button").forEach(b=>b.onclick=()=>{fn(b.dataset.k);setPressed(sel,x=>x.dataset.k===b.dataset.k)});fn(init)}
+function hbars(root,rows,series,dec=2){const mx=Math.max(...rows.flatMap(r=>r.vals))*1.08||1;root.innerHTML=rows.map(r=>`<div class="hb${r.cls||""}"><span class="hn">${r.name}</span><span class="hv">${r.vals.map((v,k)=>`<span class="hbar" style="width:${(v/mx*100).toFixed(1)}%;background:${series[k].color}"><i>${r.fmt?r.fmt(v):nf(v,dec)}</i></span>`).join("")}</span></div>`).join("")+(series.length>1?`<div class="lg" style="margin-top:8px">${series.map(s=>`<span><svg width="14" height="10" aria-hidden="true"><rect width="14" height="10" fill="${s.color}"/></svg>${s.name}</span>`).join("")}</div>`:"")}
+const ONE=[{name:"",color:C.o}],B=D.board;
+const tbl=(root,head,rows)=>{root.innerHTML=row(head,"th")+rows.map(r=>row(r)).join("")};
+/* 1 */
+tbl($("#o_row"),["Title","Genres","Likes"],D.pop_row.map(r=>[r[0],r[1],r[2]]));
+(function(){const M={neha:["Neha (member 936)",D.neha,"The row fails her: she gets one horror film in ten, and one of the ten is already watched."],brij:["Brij (member 297)",D.brij,"The row gives him his genre, but he has already watched seven of the ten."]};
+  tabs("#o_btns",k=>{const [n,c,msg]=M[k];hbars($("#o_mix"),c.mix.map(g=>({name:g[0],vals:[g[1]],fmt:v=>v})),ONE);
+    $("#o_facts").innerHTML=`<div class="tw"><table>${row(["Age code",c.age])}${row(["Films rated 4 or 5",c.n])}${row(["Favourite genre",c.top+", "+c.mix[0][1]+" of "+c.n+" liked films"])}${row([c.top+" films in the popular row",c.inrow+" of 10"])}${row(["Films in the row already watched",c.watched])}</table></div>`;$("#o_msg").textContent=msg},"neha")})();
+/* 2 */
+(function(){const E=[["Before 2007","Similarity-based methods, content-based filtering and collaborative filtering.","Amazon used item-to-item collaborative filtering from 1998."],["About 2007 to 2015","Matrix factorisation became popular.","The Netflix Prize: launched in October 2006, 1 million dollars for improving Netflix's rating predictions by 10 percent, awarded in September 2009."],["After 2015","Deep learning.","Neural networks that learn from watch sequences, text and images."]];
+  tabs("#e_btns",k=>{const e=E[+k];$("#e_body").innerHTML=`<div class="grid3">${E.map((x,i)=>`<div class="mini" style="${i===+k?"border-color:#B8530F;background:#F5DDBD":"opacity:.7"}"><b>${x[0]}</b></div>`).join("")}</div><div class="tw" style="margin-top:10px"><table>${row(["What was used",e[1]])}${row(["Landmark",e[2]])}</table></div>`},"0")})();
+/* 3 */
+(function(){const m=D.mat,ids=Object.keys(m.rows),nm={936:" (Neha)",297:" (Brij)",1171:" (new member)"};
+  $("#m_tab").innerHTML=row(["UserID"].concat(m.cols.map(c=>"film "+c)),"th")+ids.map(u=>row([u+(nm[u]||"")].concat(m.rows[u].map(v=>v==null?"·":v.toFixed(1))))).join("");
+  const g=D.grid,rows=g[1],cols=g[2],c=11,svg=el("svg",{viewBox:`0 0 ${cols*c} ${rows*c}`,role:"img","aria-label":"Grid of the first 40 members against the first 60 films; almost all cells are empty"},null);$("#sp_grid").appendChild(svg);let n=0;
+  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){const f=g[0][r*cols+k];n+=f;el("rect",{x:k*c+1,y:r*c+1,width:c-2,height:c-2,fill:f?C.o:"#EADFC7",rx:1.5},svg)}
+  tabs("#sp_btns",k=>{const s=D.sparsity[+k];kp($("#sp_kpi"),[["Filled cells",fmt(s[1])+" of "+fmt(s[2])],["Filled",nf(s[1]/s[2]*100,1)+"%"],["Sparsity",nf((1-s[1]/s[2])*100,1)+"%"]])},"0");
+  const SC=[{n:1e9,m:1e8,p:1000},{n:480000,m:18000,p:null,filled:1e8}];
+  const sci=v=>{const e=Math.floor(Math.log10(v));return nf(v/Math.pow(10,e),1)+" × 10^"+e};
+  $("#sc_s").onchange=()=>{const s=SC[+$("#sc_s").value],t=s.n*s.m,fl=s.filled||s.n*s.p;kp($("#sc_kpi"),[["Cells in A",sci(t)],["Filled cells",sci(fl)],["Share filled",s.filled?nf(fl/t*100,1)+"%":"1 in "+fmt(t/fl)]])};$("#sc_s").onchange()})();
+/* 4 */
+(function(){const n={"most rated":"Most rated","most liked":"Most liked (4 or 5)","highest average":"Highest average rating","damped average":"Damped average"},ks=Object.keys(n);
+  const keys=["hit_rate","hits_per_list","films_shown"];
+  $("#p_m").onchange=()=>{const m=keys[+$("#p_m").value];hbars($("#p_chart"),ks.map(k=>({name:n[k],vals:[D.popres[k][m]],fmt:m==="films_shown"?v=>fmt(v):f3,cls:k==="most liked"?"":""})),ONE)};$("#p_m").onchange();
+  const sl=$("#d_k");function d(){const k=+sl.value,om=D.om;$("#d_ko").textContent=k;const r=D.films.filter(f=>f[1]>0).map(f=>({t:f[0],c:f[1],m:f[2],d:(f[1]*f[2]+k*om)/(f[1]+k)})).sort((a,b)=>b.d-a.d||b.c-a.c).slice(0,5);
+    tbl($("#d_tab"),["#","Title","Ratings","Average","Damped"],r.map((x,i)=>[i+1,x.t,x.c,f2(x.m),f2(x.d)]))}
+  sl.oninput=d;d();
+  const xr=D.xt_rows,xm=Math.max(...D.xt.flat());tbl($("#x_tab"),["Watched \\ stars","1","2","3","4","5"],D.xt.map((r,i)=>[xr[i]].concat(r.map(v=>`<span class="hc" style="background:rgba(184,83,15,${(.05+.55*v/xm).toFixed(2)})">${fmt(v)}</span>`))));
+  kp($("#x_kpi"),[["Watches before 1 Sep",fmt(D.unrated[0])],["Never rated",nf(D.unrated[2]*100,1)+"%"],["Watched 90%+, gave 1 or 2 stars",D.exc[0]],["Stopped by 25%, gave 4 or 5",D.exc[1]]])})();
+/* 5 */
+(function(){const P=$("#k_p"),Qs=$("#k_q"),Bs=$("#k_b");
+  function d(){let p=+P.value,q=+Qs.value;Bs.max=Math.min(p,q);let b=Math.min(+Bs.value,p,q);Bs.value=b;$("#k_po").textContent=p;$("#k_qo").textContent=q;$("#k_bo").textContent=b;
+    kp($("#k_kpi"),[["Cosine",f3(b/Math.sqrt(p*q))],["Shared over fans of P only",f3(b/p)],["Shared over fans of Q only",f3(b/q)],["Shared over all distinct fans",f3(b/(p+q-b))]]);
+    $("#k_msg").textContent=b===0?"No shared fans: the cosine is 0.":(b===p&&b===q?"Identical fans: the cosine is 1.":"Cosine divides the shared fans by the square root of the product of the two fan counts. The other three divisions are different measures: the first two are the share of one film's fans who like the other, and the last is the Jaccard similarity.")}
+  [P,Qs,Bs].forEach(x=>x.oninput=d);d();
+  tabs("#n_btns",k=>{const s=D.sim[k];tbl($("#n_tab"),["Closest to "+s.title+" ["+s.genre+"]","Genres","Similarity"],s.rows.map(r=>[r[0],r[1],f3(r[2])]))},"The Broken Clock");
+  tabs("#r_btns",k=>tbl($("#r_tab"),["Recommended","Genres","Score","Closest film the member liked"],D.explain[k]),"936");
+  hbars($("#i_chart"),[["popular (most liked)","Popular row"],["item-item","Item-item"]].map(([k,n])=>({name:n+" ("+B[k][2]+" films shown)",vals:[B[k][0]],fmt:f3})),ONE,3);
+  const keys=[1,0,2];$("#g_m").onchange=()=>{const m=+$("#g_m").value;const j=[2,1,3][m];hbars($("#g_chart"),D.sig.map(r=>({name:r[0].replace("implicit: ","Implicit: ").replace("explicit: ","Explicit: "),vals:[r[j]],fmt:m===0?f3:v=>fmt(v)})),ONE,3)};$("#g_m").onchange()})();
+/* 6 */
+(function(){const bought={"U_i":["I10","I18"],"U10":["I10","I12","I18","I20"],"U26":["I10","I12","I18","I26"],"U58":["I12","I18"]},items=["I10","I12","I18","I20","I26"];
+  tbl($("#u_tab"),[""].concat(items),Object.keys(bought).map(u=>[u].concat(items.map(i=>bought[u].includes(i)?1:0))));
+  const cs=u=>{const a=bought.U_i,b=bought[u],s=a.filter(x=>b.includes(x)).length;return s/Math.sqrt(a.length*b.length)};
+  kp($("#u_sim"),["U10","U26","U58"].map(u=>["Similarity to U_i: "+u,f3(cs(u))]));
+  const K=[null,10,50,100],names=["","user-user, K = 10","user-user, K = 50","user-user, K = 100"];
+  tabs("#uk_btns",k=>{k=+k;const r=B[names[k]];hbars($("#uk_chart"),[["Popular row",B["popular (most liked)"]],["Item-item",B["item-item"]],["User-user, K = "+K[k],r]].map(([n,v])=>({name:n,vals:[v[0]],fmt:x=>f3(x)})),ONE,3);kp($("#uk_kpi"),[["Hit rate at 10",f3(r[0])],["Hits per list",f3(r[1])],["Films shown",fmt(r[2])]])},"1");
+  const S=[["ReelNest films",500],["ReelNest members",1200],["a catalogue of 100 million videos",1e8],["1 billion users",1e9]],sci=v=>{if(v<1e6)return fmt(v);const e=Math.floor(Math.log10(v));return nf(v/Math.pow(10,e),2)+" × 10^"+e};
+  tabs("#o2_btns",k=>{const s=S[+k],v=s[1]*s[1];kp($("#o2_kpi"),[["Similarity matrix",(s[1]>=1e6?sci(s[1]):fmt(s[1]))+" × "+(s[1]>=1e6?sci(s[1]):fmt(s[1]))],["Values",sci(v)],["Memory",nf(v*8/1e9,v*8/1e9<0.1?3:0)+" GB"]])},"0");
+  tbl($("#t2_tab"),["K","Hit rate at 10","Films shown","Hits per list","Values stored"],D.task2.map(r=>[r[0],f3(r[1]),r[3],f3(r[2]),fmt(r[4])]))})();
+/* 7 */
+(function(){const s=D.shift;kp($("#sh_kpi"),[["Films: average rating moved",f2(s.films[1])+" stars ("+s.films[0]+" films)"],["Members: average rating moved",f2(s.members[1])+" stars ("+s.members[0]+" members)"],["Members whose genre mix changed a lot",nf(s.genre[0]*100,0)+"% of "+fmt(s.genre[1])]]);
+  const C0=[["New user","an empty row","member 1171 signed up today","Row sum 0, every item-item score 0, every user similarity 0."],["New item","an empty column","The Northern Station was added today","Column sum 0, similar to nothing, so it can never be recommended."],["New community","an empty block, or an empty matrix","ReelNest launches in a new country with new films and new members","No history anywhere in that block."]];
+  tabs("#cs_btns",k=>{const c=C0[+k];$("#cs_body").innerHTML=`<div class="tw"><table>${row(["In the matrix A",c[1]])}${row(["Example",c[2]])}${row(["What a behaviour-based method sees",c[3]])}</table></div>`},"0")})();
+/* 8 */
+(function(){tabs("#a_btns",k=>tbl($("#a_tab"),["Title (most liked by age code "+k+")","Genres","Likes"],D.age[k]),"18");
+  hbars($("#fs_chart"),D.first.map(r=>({name:{"popular for everyone":"Popular for everyone","popular in the age group":"Popular in the age group","similar members by metadata":"50 most similar members by metadata"}[r[0]],vals:[r[1]],fmt:f3})),ONE,3);
+  tbl($("#nf_tab"),["Older film","Genres"],D.newfilm.near);
+  hbars($("#nf_chart"),[["100 random members (likes among suggestions)",D.pretend[1]],["Content-based filtering (likes among suggestions)",D.pretend[0]]].map(r=>({name:r[0],vals:[r[1]],fmt:v=>fmt(v)})),ONE,0)})();
+/* 9 */
+(function(){kp($("#rg_kpi"),[["Training rows",fmt(D.rows[0])],["Of cells in A",fmt(600000)],["Average Rating",f2(D.rows[1])],["Share Liked",nf(D.rows[2]*100,1)+"%"]]);
+  const L=[["ReelNest, every member",1200,500],["One member, catalogue of 1 million films",1,1e6],["Netflix Prize size, every member",480000,18000]];
+  tabs("#lm_btns",k=>{const l=L[+k];kp($("#lm_kpi"),[["Members",fmt(l[1])],["Films",fmt(l[2])],["Rows to score",fmt(l[1]*l[2])]])},"0")})();
+/* 10 */
+(function(){const r=D.rmse;hbars($("#rm_chart"),[["Always guess the overall average",r.global],["Guess each film's average",r.film],["Linear regression on genre and user features",r.test]].map(x=>({name:x[0],vals:[x[1]],fmt:f3})),ONE,3);
+  tabs("#lb_btns",k=>tbl($("#lb_tab"),["Best 5 films","Genres","Predicted rating"],D.linbest[k]),"936");
+  const T=D.regtab,ks=["linear: genre + user","forest: genre + user","linear: history features"],nm=["Linear: genre and user features","Forest: genre and user features","Linear: history features"],ex=[["Popular row",0.295],["Item-item",0.390]];
+  $("#rg_m").onchange=()=>{const m=+$("#rg_m").value;let rows;
+    if(m===0)rows=ks.map((k,i)=>({name:nm[i],vals:[T[k].test_RMSE],fmt:f3})).concat([{name:"Film average (baseline)",vals:[r.film],fmt:f3}]);
+    else if(m===1)rows=ks.map((k,i)=>({name:nm[i],vals:[T[k].hit_rate],fmt:f3})).concat(ex.map(e=>({name:e[0],vals:[e[1]],fmt:f3,cls:" nv"})));
+    else rows=ks.map((k,i)=>({name:nm[i],vals:[T[k].orders],fmt:v=>fmt(v)}));
+    hbars($("#rg_chart"),rows,ONE,3)};$("#rg_m").onchange()})();
+/* 11 */
+(function(){const W=D.weighted;$("#w_btns").innerHTML=W.map((w,i)=>`<button data-k="${i}">w = ${nf(w[0],1)}</button>`).join("");
+  tabs("#w_btns",k=>{const w=W[+k];kp($("#w_kpi"),[["Item-item weight",nf(w[0],1)],["Hit rate at 10",f3(w[1])],["Hits per list",f3(w[2])],["Films shown",fmt(w[3])]]);hbars($("#w_chart"),W.map((x,i)=>({name:`${nf(x[0],1)} item-item + ${nf(1-x[0],1)} popular`,vals:[x[1]],fmt:f3,cls:i===+k?"":""})),ONE,3)},"0");
+  const wm=D.warm,lab=wm.map(r=>String(r[0])),ser=[{name:"Popular",y:wm.map(r=>r[1]),color:C.g,w:2.6},{name:"Item-item",y:wm.map(r=>r[2]),color:C.o,w:3},{name:"Half and half",y:wm.map(r=>r[3]),color:C.b,w:3,dash:"6 4"}];
+  lineChart($("#wm_chart"),{labels:lab.map(l=>l+" likes known"),xt:lab.map((l,i)=>({i,label:l})),series:ser,h:240,aria:"Hit rate at 10 as a member gives more likes; the half and half mix is best from 1 to 3 likes and item-item is ahead by 10 likes",vFmt:f3,yFmt:v=>nf(v,2)});legend($("#wm_lg"),ser);
+  tbl($("#wm_tab"),["Likes known","Popular","Item-item","Half and half"],wm.map(r=>[r[0],f3(r[1]),f3(r[2]),f3(r[3])]));
+  const rt=D.route,rule=n=>n===0?"Popular in the age group":n<5?"Half item-item, half popular":"Item-item",sl=$("#hy_s");
+  function d(){const n=+sl.value;$("#hy_o").textContent=n;const w=wm.find(r=>r[0]===n);$("#hy_body").innerHTML=`<div class="kpi"><div><b>Rule</b><span>${rule(n)}</span></div><div><b>Measured hit rate here</b><span>${w?(n===0?f3(w[3]):f3(n<5?w[3]:w[2])):"not measured"}</span></div></div>`}
+  sl.oninput=d;d();
+  tbl($("#hy_tab"),["Member","Likes","Rule","First three films"],rt.map(r=>[r[0],r[1],r[2],r[3].map(f=>f[0]+" ["+f[1]+"]").join("<br>")]));
+  kp($("#nr_kpi"),[["Films nobody has watched",D.newrow.n],["Members with a new film in their row",fmt(D.newrow.members)+" of 1,200"],["Neha's row",D.newrow["936"].length+" films, horror"],["Brij's row",D.newrow["297"].length+" films, drama"]]);
+  const L=[["Content (genres only)","content (genres only)"],["Popular (most liked)","popular (most liked)"],["User-user, K = 50","user-user, K = 50"],["Item-item","item-item"],["Switching hybrid","hybrid (switching rule)"]];
+  hbars($("#lb_all"),L.map(l=>({name:l[0],vals:[B[l[1]][0]],fmt:f3})),ONE,3);
+  tbl($("#lb_cap"),["Method","Hit rate at 10","Can serve a new member","Can serve a new film"],[["Content (genre profile of likes)","0.161","no","yes"],["Popular (most liked)","0.295","yes","no"],["User-user, K = 50","0.367","no","no"],["Item-item","0.390","no","no"],["Switching hybrid","0.390","yes","yes, with its extra row"]])})();
+/* quizzes */
+const Q=[
+ {q:"Which technique is most closely linked with the period of the Netflix Prize?",o:["Deep neural networks over watch histories","Matrix factorisation of the ratings table","Association rules mined from item baskets","Item-to-item similarity over purchase logs"],a:1,e:"(B) is correct because the competition made matrix factorisation popular, and it was central to the winning blend. (A) is wrong because deep learning spread in recommenders mainly after 2015. (C) is wrong because association rules mine what is bought together and were not the idea the competition popularised. (D) is wrong because Amazon was already using item-to-item similarity from 1998, well before the competition."},
+ {q:"A member played a film to the very end but never rated it. What is the most reasonable reading?",o:["The member loved it, so push similar films hard","The member disliked it, since no stars were given","The record is useless without any star rating at all","It suggests interest, though the signal can be noisy"],a:3,e:"(D) is correct because finishing a film is evidence of interest, while some people finish films they dislike or leave them playing. (A) is wrong because one completed watch does not prove love. (B) is wrong because a missing rating is unknown, and most watches here are never rated. (C) is wrong because behaviour without stars is exactly the plentiful signal that implicit feedback provides."},
+ {q:"Film P is liked by 4 members and film Q by 9 members. Exactly 3 members like both. What is their cosine similarity on 0 and 1 vectors?",o:["0.50, shared fans over root of 4 times 9","0.75, shared fans over the fans of film P","0.33, shared fans over the fans of film Q","0.30, shared fans over all the distinct fans"],a:0,e:"(A) is correct because the dot product is 3 and the lengths are √4 = 2 and √9 = 3, giving 3/6 = 0.50. (B) is wrong because dividing by the fans of P alone gives the share of P's fans who like Q, which is the confidence of a rule. (C) is wrong because dividing by the fans of Q alone is the same measure in the other direction. (D) is wrong because 3 over 10 distinct fans is the Jaccard similarity, not cosine."},
+ {q:"What is the main weakness of user-user filtering, compared with item-item, on a service like ReelNest?",o:["It is unable to use cosine similarity between rows","It requires genre labels for every film in the list","Member tastes shift, so stored neighbours go stale","It can only recommend films that were watched before"],a:2,e:"(C) is correct because preferences change over time, and the neighbour table has to be rebuilt often to follow them. (A) is wrong because user rows can be compared with cosine similarity, as we just did. (B) is wrong because collaborative filtering needs no labels at all. (D) is wrong because it recommends films that similar members liked and this member has not yet watched."},
+ {q:"Which of these is NOT a disadvantage of treating recommendation as regression on user and item features?",o:["Scoring each item for each user is very costly","A brand new user cannot be given any scores","Training rows exist only for the rated pairs","Useful features have to be designed by people"],a:1,e:"(B) is correct as the answer because a new user still has metadata, so the model can score items for them; this is not a weakness of the formulation. (A) is a real disadvantage, since all items must be scored to find the best ones. (C) is a real disadvantage, since unrated pairs give no label and the rated ones are a biased sample. (D) is a real disadvantage, since the model sees only the features we build."}
+];
+$$(".quiz").forEach(box=>{
+  const d=Q[+box.dataset.q];let done=false;
+  box.innerHTML=`<div class="ct" style="color:var(--rust);font-size:13px;letter-spacing:.1em;text-transform:uppercase">Check your understanding</div><div class="q"></div><div class="os"></div><div class="fb" role="status"></div>`;
+  $(".q",box).textContent=d.q;
+  d.o.forEach((t,i)=>{const b=document.createElement("button");b.className="opt";b.type="button";b.innerHTML="<b>"+"ABCD"[i]+".</b> ";b.appendChild(document.createTextNode(t));
+    b.onclick=()=>{const fb=$(".fb",box);if(i===d.a){done=true;b.classList.add("right");$$(".opt",box).forEach(x=>x.disabled=true);fb.innerHTML="<b>Correct.</b> ";fb.appendChild(document.createTextNode(d.e))}else{b.classList.add("wrong");b.disabled=true;fb.innerHTML="<b>Not quite — try another option.</b>"}fb.classList.add("show")};
+    $(".os",box).appendChild(b)});
+});
+
+})();
+</script>
+</body>
+</html>
